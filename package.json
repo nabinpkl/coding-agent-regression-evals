@@ -1,6 +1,6 @@
 {
   "name": "coding-agent-regression-evals",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Checks that your coding agent still does the jobs you rely on, on your real setup.",
   "keywords": [
     "coding-agent",
