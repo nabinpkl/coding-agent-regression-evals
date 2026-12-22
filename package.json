@@ -1,19 +1,39 @@
 {
   "name": "coding-agent-regression-evals",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Checks that your coding agent still does the jobs you rely on, on your real setup.",
+  "keywords": [
+    "coding-agent",
+    "evals",
+    "regression-testing",
+    "claude-code",
+    "codex",
+    "agents-md",
+    "claude-md"
+  ],
+  "homepage": "https://github.com/nabinpkl/coding-agent-regression-evals#readme",
+  "bugs": "https://github.com/nabinpkl/coding-agent-regression-evals/issues",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nabinpkl/coding-agent-regression-evals.git"
+  },
   "type": "module",
   "bin": {
     "care": "dist/care.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist/care.js"
+  ],
+  "os": [
+    "darwin"
+  ],
   "engines": {
     "node": ">=22"
   },
-  "os": ["darwin"],
   "scripts": {
-    "build": "bun build src/cli.ts --target=node --outfile dist/care.js"
+    "build": "bun build src/cli.ts --target=node --packages=external --outfile dist/care.js",
+    "prepack": "bun run build"
   },
   "dependencies": {
     "yaml": "2.9.1"

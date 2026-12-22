@@ -16,3 +16,10 @@
 - Never run git, or any other program, in a workspace after an agent has worked there, unless it goes through `runConfinedCommand`. Its files and git settings are untrusted.
 - Protection must hold in stock runs too, where the agent's hooks are off.
 - Import with `@/` paths. A second runtime dependency needs a decision record.
+
+## Releases
+
+1. Change `version` in `package.json` and commit it.
+2. Tag that commit `v<version>` and push the tag. The release workflow checks, packs and publishes to npm through trusted publishing. No token exists.
+
+`just package-smoke` builds, packs, installs and runs the package locally. Always publish the package it creates, `./dist/package/*.tgz`. A plain `npm publish` packs an old build where npm scripts are switched off. A manual run of the release workflow does the same in CI and publishes nothing.
