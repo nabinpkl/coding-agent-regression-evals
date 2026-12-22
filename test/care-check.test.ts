@@ -150,6 +150,17 @@ describe("care check", () => {
   });
 });
 
+test.skipIf(process.platform !== "linux")("a sandbox that may not start is explained and is not a break", () => {
+  writeFileSync(join(root, "expectations/sample/expectation.yaml"), "task: t\nexpect:\n  - run: test -e answer.txt\n");
+  const blocked = "#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2\nexit 1\n";
+  writeFileSync(join(agentFolder, "bwrap"), blocked, { mode: 0o755 });
+  const { status, output } = care("check");
+  expect(status).toBe(2);
+  expect(output).toContain("Install bubblewrap");
+  expect(output).toContain("Permission denied");
+  expect(output).not.toContain("BROKEN");
+});
+
 test("usage errors exit 2 without a stack trace", () => {
   for (const args of [["nonsense"], ["check", "--runs", "0"], ["check", "missing"], ["check", "--unknown"]]) {
     const { status, output } = care(...args);

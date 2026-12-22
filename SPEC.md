@@ -161,7 +161,7 @@ The agent's commands cannot read the expectation folder, which has the hidden ch
 
 The starting files are trusted input: a project configuration in `repo/` can define hooks, which run outside the sandbox.
 
-A `run` check may execute code written by the agent, after the agent's own sandbox has ended. `care` therefore runs it in the macOS sandbox without network access, with writes limited to the temporary folder, and without read access to common credential folders. Services on the same machine count as network access.
+A `run` check may execute code written by the agent, after the agent's own sandbox has ended. `care` therefore runs it without network access, with writes limited to the temporary folder, and without the contents of common credential folders. Services on the same machine count as network access. The limits come from `sandbox-exec` on macOS and from `bubblewrap` on Linux. `care` tries this sandbox once before the first check and stops with the reason if it cannot start, because a sandbox that does not start would look like a failed check.
 
 The wrappers catch ordinary commands and can be bypassed with a full path. The sandbox's network block is the second layer. The user's own hooks run outside the sandbox, as they do in daily use.
 

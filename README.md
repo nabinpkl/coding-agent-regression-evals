@@ -33,7 +33,7 @@ When a job breaks, `care` repeats it to rule out bad luck, then tries the same j
 
 ## Install
 
-You need macOS, Node.js 22 or later, and [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli), logged in. Docker is not needed.
+You need macOS or Linux, Node.js 22 or later, and [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli), logged in. On Linux, also install `bubblewrap`, which both agents use for their own sandbox. Docker is not needed.
 
 ```sh
 npm install -g coding-agent-regression-evals
@@ -85,7 +85,8 @@ The first check also tells you whether the agent passes without your customisati
 
 ## Limits
 
-- macOS only for now. Linux needs a different sandbox.
+- On Linux, the sandboxes are tested automatically. Whole runs with a real agent have so far been tried only on macOS.
+- Windows is not supported.
 - One run is cheap and can miss a job that only sometimes fails. `--runs 3` is stricter.
 - MCP servers are off during a run, so jobs that depend on them cannot be checked.
 - Codex reports tokens and no cost.

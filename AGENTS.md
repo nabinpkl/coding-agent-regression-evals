@@ -11,6 +11,7 @@
 ## Rules
 
 - This is a general tool. Nothing in the repository may depend on one person's rules, plugins, paths or tasks. Personal expectations go in `expectations/`, which git ignores.
+- CI runs on Linux, with a smaller macOS job for the sandboxes. A change to `src/confined-command.ts` needs both.
 - `src/` must run on Node.js as well as Bun, so use `node:` modules and no Bun APIs.
 - Only `src/agents/` may know about a specific agent.
 - Never run git, or any other program, in a workspace after an agent has worked there, unless it goes through `runConfinedCommand`. Its files and git settings are untrusted.

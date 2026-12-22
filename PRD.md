@@ -15,7 +15,7 @@ The first release is ready when all of these are true:
 
 ## Next
 
-- **Linux.** `run` checks need an equivalent of the macOS sandbox.
+- **Linux.** Whole runs with a real agent still need to be tried there.
 - **Named MCP servers** for expectations that depend on them.
 
 ## Out of scope
