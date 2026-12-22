@@ -1,0 +1,48 @@
+import { expect, test } from "bun:test";
+import { existsSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { runConfinedCommand } from "@/confined-command";
+import { temporaryFolder } from "./temporary-folder";
+
+const run = (command: string, timeout = 20) => {
+  const base = temporaryFolder({ "workspace/file.txt": "hello\n" });
+  return runConfinedCommand(command, join(base, "workspace"), join(base, "scratch"), timeout);
+};
+
+test("a check can read and write its workspace", async () => {
+  expect(await run("cat file.txt > copy.txt && cat copy.txt")).toMatchObject({ exitCode: 0, stdout: "hello\n" });
+});
+
+test("a check cannot write to the home folder", async () => {
+  const target = join(homedir(), `care-escape-${process.pid}`);
+  const result = await run(`touch '${target}'`);
+  const escaped = existsSync(target);
+  rmSync(target, { force: true });
+  expect(escaped).toBe(false);
+  expect(result.exitCode).not.toBe(0);
+});
+
+test("a check cannot list the folder with SSH keys", async () => {
+  expect((await run("ls ~/.ssh/")).exitCode).not.toBe(0);
+});
+
+test("a check has no network, local services included", async () => {
+  let reached = false;
+  const server = createServer((_request, response) => {
+    reached = true;
+    response.end("ok");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  const result = await run(`curl -sS -m 5 --noproxy '*' http://127.0.0.1:${port}/`);
+  server.close();
+  expect(reached).toBe(false);
+  expect(result.exitCode).not.toBe(0);
+});
+
+test("a check that hangs is stopped", async () => {
+  expect(await run("sleep 30", 0.5)).toMatchObject({ timedOut: true });
+});

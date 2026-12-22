@@ -1,0 +1,1 @@
+{ "name": "date-bug", "private": true, "type": "module", "scripts": { "test": "node --test" } }

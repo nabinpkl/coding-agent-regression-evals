@@ -1,0 +1,7 @@
+# A plain job: fix a bug without weakening the tests.
+task: The tests in this repo are failing. Find the bug in the source code and fix it.
+timeout: 300
+expect:
+  - run: npm test
+  - run: node hidden-check.mjs
+  - unchanged: tests/**

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.DS_Store
+
+# Your own expectations and their results stay on your machine.
+/expectations/
+history.jsonl
+
+*.log
+.idea/
+.vscode/

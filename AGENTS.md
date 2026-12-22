@@ -1,0 +1,18 @@
+# Repository conventions
+
+[README.md](README.md) introduces the tool, [SPEC.md](SPEC.md) defines its behaviour, [PRD.md](PRD.md) has scope and next steps, and [docs/adr/](docs/adr/) records decisions. Update the one that owns a fact when that fact changes.
+
+## Commands
+
+- `just check` runs everything: types, lint, formatting and tests. It calls no model and costs nothing.
+- `just care check --dir examples` runs the tool from source. It makes real model calls.
+- Runtimes are pinned in `mise.toml`. Use Bun for packages, never npm or pnpm.
+
+## Rules
+
+- This is a general tool. Nothing in the repository may depend on one person's rules, plugins, paths or tasks. Personal expectations go in `expectations/`, which git ignores.
+- `src/` must run on Node.js as well as Bun, so use `node:` modules and no Bun APIs.
+- Only `src/agents/` may know about a specific agent.
+- Never run git, or any other program, in a workspace after an agent has worked there, unless it goes through `runConfinedCommand`. Its files and git settings are untrusted.
+- Protection must hold in stock runs too, where the agent's hooks are off.
+- Import with `@/` paths. A second runtime dependency needs a decision record.

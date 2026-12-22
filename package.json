@@ -1,0 +1,28 @@
+{
+  "name": "coding-agent-regression-evals",
+  "version": "0.0.0",
+  "description": "Checks that your coding agent still does the jobs you rely on, on your real setup.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "care": "dist/care.js"
+  },
+  "files": ["dist"],
+  "engines": {
+    "node": ">=22"
+  },
+  "os": ["darwin"],
+  "scripts": {
+    "build": "bun build src/cli.ts --target=node --outfile dist/care.js"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.0.2"
+  }
+}

@@ -1,0 +1,4 @@
+[test]
+# The examples have failing tests on purpose.
+root = "test"
+preload = ["./test/temporary-folder.ts"]
