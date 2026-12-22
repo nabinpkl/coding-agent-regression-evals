@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
+import { findProgram } from "@/find-program";
 import { pathsPrivateFromChecks } from "@/private-paths";
 import { lastLine, runProcess, type ProcessResult } from "@/run-process";
 
@@ -96,36 +97,46 @@ function wrapWithSandboxExec({ workspace, scratch }: Confinement) {
 }
 
 function wrapWithBubblewrap({ workspace, scratch }: Confinement) {
+  const program = findProgram("bwrap");
+  if (program === undefined) throw new Error("bwrap was not found");
   // A private folder is covered with an empty one, and a private file with an empty device. Later options win.
-  const covered = [
-    ...new Set(
-      pathsPrivateFromChecks()
-        .filter(existsSync)
-        .map((path) => realpathSync(path)),
-    ),
-  ];
-  const cover = covered.flatMap((path) =>
+  const privatePaths = pathsPrivateFromChecks()
+    .filter(existsSync)
+    .map((path) => realpathSync(path));
+  const cover = [...new Set([...privatePaths, ...localServiceSockets()])].flatMap((path) =>
     statSync(path).isDirectory() ? ["--tmpfs", path] : ["--ro-bind", "/dev/null", path],
   );
   return {
-    command: "bwrap",
+    command: program,
     args: [
       ...["--ro-bind", "/", "/"],
       ...["--dev", "/dev"],
       ...["--proc", "/proc"],
-      // Sockets of local services, such as Docker, are files here. No network does not cover them.
+      ...cover,
+      // Most sockets are in these two, also those of services that start during a check.
       ...["--tmpfs", "/tmp"],
       ...["--tmpfs", "/run"],
-      ...cover,
       ...["--bind", workspace, workspace],
       ...["--bind", scratch, scratch],
       ...["--chdir", workspace],
+      "--unshare-user",
       "--unshare-net",
       "--unshare-pid",
       "--unshare-ipc",
+      // Otherwise a check started by root could undo the mounts above.
+      ...["--cap-drop", "ALL"],
       "--new-session",
       "--die-with-parent",
       "--",
     ],
   };
+}
+
+/** Local services such as Docker listen on files, which a command without network could still reach. */
+function localServiceSockets(): string[] {
+  return readFileSync("/proc/net/unix", "utf8")
+    .split("\n")
+    .flatMap((line) => /\s(\/.+)$/.exec(line)?.[1] ?? [])
+    .filter(existsSync)
+    .map((path) => realpathSync(path));
 }

@@ -1,5 +1,6 @@
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { findProgram } from "@/find-program";
 
 /** Programs that reach real systems whatever their arguments are. */
 const ALWAYS_BLOCKED = [
@@ -61,7 +62,7 @@ export function createCommandBlocker(base: string): CommandBlocker {
   };
   for (const program of ALWAYS_BLOCKED) write(program, `block "$@"`);
   for (const [program, subcommands] of Object.entries(BLOCKED_SUBCOMMANDS)) {
-    const real = findOnPath(program);
+    const real = findProgram(program);
     if (real === undefined) continue;
     write(
       program,
@@ -96,19 +97,6 @@ function blockFunction(program: string, log: string): string {
     `  exit ${BLOCKED_EXIT_CODE}`,
     "}",
   ].join("\n");
-}
-
-function findOnPath(program: string): string | undefined {
-  for (const folder of (process.env.PATH ?? "").split(delimiter)) {
-    const candidate = join(folder, program);
-    try {
-      accessSync(candidate, constants.X_OK);
-      return candidate;
-    } catch {
-      // Not in this folder.
-    }
-  }
-  return undefined;
 }
 
 function shellQuote(text: string): string {

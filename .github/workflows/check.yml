@@ -40,6 +40,10 @@ jobs:
       - name: Check
         run: just check
 
+      # Root keeps privileges that could undo a sandbox, unless the sandbox drops them.
+      - name: Test the sandbox as root
+        run: sudo env "PATH=$PATH" "$(command -v bun)" test confined-command
+
       - name: Install and run the package
         run: just package-smoke
 

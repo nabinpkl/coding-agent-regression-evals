@@ -54,9 +54,9 @@ test("a check has no network, local services included", async () => {
   expect(result.exitCode).not.toBe(0);
 });
 
-test("a check cannot use the socket of a local service", async () => {
-  // A short path, because socket paths have a length limit. /tmp is where such sockets often are.
-  const folder = mkdtempSync("/tmp/care-socket-");
+test.each(["/tmp", homedir()])("a check cannot use the socket of a local service in %s", async (parent) => {
+  // A short path, because socket paths have a length limit.
+  const folder = mkdtempSync(join(parent, ".care-socket-"));
   let reached = false;
   const server = createServer((_request, response) => {
     reached = true;
@@ -68,6 +68,11 @@ test("a check cannot use the socket of a local service", async () => {
   rmSync(folder, { recursive: true, force: true });
   expect(reached).toBe(false);
   expect(result.exitCode).not.toBe(0);
+});
+
+test.skipIf(process.platform !== "linux")("a check has no privileges to undo its limits", async () => {
+  const { stdout } = await run("grep CapEff /proc/self/status; umount /tmp 2>/dev/null && echo undone");
+  expect(stdout).toBe("CapEff:\t0000000000000000\n");
 });
 
 test("a check that hangs is stopped", async () => {
