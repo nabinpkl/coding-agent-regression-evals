@@ -63,7 +63,8 @@ test("limits override a configuration that allows everything", () => {
   expect(limits).toContain('default_permissions="care"');
   expect(limits).toContain('"BASE/hidden"="deny"');
   expect(limits).toContain("network={enabled=false}");
-  expect(limits).toContain('".git"="write",".git/config"="read"');
+  expect(limits).toContain('".git"="read",".git/objects"="write"');
+  expect(limits).not.toMatch(/"\.git\/(config|hooks|info|commondir)[^"]*"="write"/);
   expect(limits).toContain('".codex"="read"');
   expect(limits).toMatch(/config\.toml"="deny"/);
   expect(limits).toContain('"my-notes"={command="false",enabled=false}');

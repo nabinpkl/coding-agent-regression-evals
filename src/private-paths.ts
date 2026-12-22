@@ -1,5 +1,6 @@
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 export function claudeHome(): string {
   return process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
@@ -30,21 +31,32 @@ const CODEX_PRIVATE = ["auth.json", "config.toml", "sessions", "archived_session
 
 /** Paths that commands of an agent may not read. Rules, skills and plugins stay readable, because the setup needs them. */
 export function pathsPrivateFromAgents(): string[] {
-  return [
-    ...CREDENTIALS.map((path) => join(homedir(), path)),
-    join(homedir(), ".claude.json"),
-    ...CLAUDE_PRIVATE.map((path) => join(claudeHome(), path)),
-    ...CODEX_PRIVATE.map((path) => join(codexHome(), path)),
-  ];
+  return withRealPaths([
+    ...underHome([...CREDENTIALS, ".claude.json"]),
+    ...claudeHomes().flatMap((home) => CLAUDE_PRIVATE.map((path) => join(home, path))),
+    ...codexHomes().flatMap((home) => CODEX_PRIVATE.map((path) => join(home, path))),
+  ]);
 }
 
 /** Check commands need nothing from an agent's setup, so all of it is private from them. */
 export function pathsPrivateFromChecks(): string[] {
-  return [
-    ...CREDENTIALS.map((path) => join(homedir(), path)),
-    join(homedir(), ".config"),
-    join(homedir(), ".claude.json"),
-    claudeHome(),
-    codexHome(),
-  ];
+  return withRealPaths([...underHome([...CREDENTIALS, ".claude.json", ".config"]), ...claudeHomes(), ...codexHomes()]);
+}
+
+const underHome = (paths: readonly string[]) => paths.map((path) => join(homedir(), path));
+
+/** The usual folder stays private when another one is configured, because it can still have a login. */
+const claudeHomes = () => [join(homedir(), ".claude"), claudeHome()];
+const codexHomes = () => [join(homedir(), ".codex"), codexHome()];
+
+/** Sandboxes compare real paths, so a rule for a link alone would protect nothing. */
+function withRealPaths(paths: readonly string[]): string[] {
+  return [...new Set(paths.flatMap((path) => [resolve(path), realPath(resolve(path))]))];
+}
+
+/** Resolves links in the part of the path that exists. */
+function realPath(path: string): string {
+  if (existsSync(path)) return realpathSync(path);
+  const parent = dirname(path);
+  return parent === path ? path : join(realPath(parent), basename(path));
 }

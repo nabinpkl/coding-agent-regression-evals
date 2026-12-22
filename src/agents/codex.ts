@@ -20,16 +20,34 @@ const TOOL_KIND_BY_ITEM: Record<string, ToolKind> = {
 const PASSED_VARIABLES = ["CODEX_HOME", "CODEX_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"];
 
 /**
- * Codex protects all of .git by default, which would stop an agent from committing. The parts that can
- * make git run a program stay protected, because Codex itself also runs git, outside the sandbox.
+ * What git writes while committing, branching, merging and resetting. The rest of .git stays read-only,
+ * because its settings, hooks and redirects can start programs, and Codex runs git outside the sandbox.
  */
+const WRITABLE_GIT_PATHS = [
+  "objects",
+  "refs",
+  "logs",
+  "index",
+  "index.lock",
+  "HEAD",
+  "HEAD.lock",
+  "ORIG_HEAD",
+  "ORIG_HEAD.lock",
+  "COMMIT_EDITMSG",
+  "MERGE_HEAD",
+  "MERGE_MODE",
+  "MERGE_MSG",
+  "AUTO_MERGE",
+  "AUTO_MERGE.lock",
+  "packed-refs",
+  "packed-refs.lock",
+  "packed-refs.new",
+];
+
 const WORKSPACE_ACCESS = [
   [".", "write"],
-  [".git", "write"],
-  [".git/config", "read"],
-  [".git/config.worktree", "read"],
-  [".git/hooks", "read"],
-  [".git/info", "read"],
+  [".git", "read"],
+  ...WRITABLE_GIT_PATHS.map((path) => [`.git/${path}`, "write"] as const),
   [".codex", "read"],
   [".agents", "read"],
 ] as const;
@@ -174,6 +192,8 @@ async function sandboxHolds(
       '(cat "$1") >/dev/null 2>&1 && echo "read hidden files"',
       '(echo x > "$2") 2>/dev/null && echo "wrote outside the workspace"',
       '(: < "/dev/tcp/127.0.0.1/$3") 2>/dev/null && echo "reached the network"',
+      '(echo x > .git/commondir) 2>/dev/null && echo "redirected git"',
+      '(echo x >> .git/config) 2>/dev/null && echo "changed the git settings"',
       "echo finished",
     ].join("\n");
     const hidden = join(request.hiddenFolder, "expectation.yaml");

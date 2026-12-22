@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
@@ -27,6 +27,21 @@ test("a check cannot write to the home folder", async () => {
 
 test("a check cannot list the folder with SSH keys", async () => {
   expect((await run("ls ~/.ssh/")).exitCode).not.toBe(0);
+});
+
+test("a check cannot read an agent folder through its real path", async () => {
+  const root = temporaryFolder({ "real/auth.json": "the login" });
+  symlinkSync(join(root, "real"), join(root, "link"));
+  const before = process.env.CODEX_HOME;
+  process.env.CODEX_HOME = join(root, "link");
+  try {
+    for (const name of ["link", "real"]) {
+      expect(await run(`cat '${join(root, name, "auth.json")}'`)).toMatchObject({ stdout: "" });
+    }
+  } finally {
+    if (before === undefined) delete process.env.CODEX_HOME;
+    else process.env.CODEX_HOME = before;
+  }
 });
 
 test("a check has no network, local services included", async () => {

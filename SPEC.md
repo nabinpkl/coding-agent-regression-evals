@@ -119,7 +119,7 @@ A task that has dropped to a 50% success rate looks fine half the time. `--runs 
 
 ### Stock control
 
-When an expectation breaks, `care` runs the same task with the stock agent, which has none of the user's customisations. `care` also does this when an expectation is first checked, so that there is an earlier result to compare with. A stock result is the best of three runs, and stops after two runs agree.
+When an expectation breaks, `care` runs the same task with the stock agent, which has none of the user's customisations. `care` also does this when an expectation is first checked, so that there is an earlier result to compare with. A stock result is the best of three runs, and stops after two runs agree. `care check` prints it when it was measured.
 
 Some tasks succeed only because of the user's rules, so the stock agent has never passed them. For those tasks `care` decides from the recorded changes (see Fingerprint below).
 
@@ -194,7 +194,7 @@ The adapter never uses `--bare`, because that option skips the rules and hooks u
 - The temporary home of a stock run has a link to the user's login and no copy of it. Codex refreshes the login through the link. `care` does not read it.
 - Stock runs use the model and reasoning effort from the user's configuration, so that a stock run differs only in customisations.
 - Codex enforces the `network` list only through its experimental `network_proxy` feature. `care` switches the feature on, confirms that it is on, and otherwise does not run the expectation.
-- An agent can commit, and cannot change git's settings and hooks or the workspace's `.codex` folder, because those can start programs outside the sandbox.
+- An agent can commit, branch, merge and reset. The rest of `.git` and the workspace's `.codex` folder are read-only, because they can start programs outside the sandbox. `git stash` does not work for this reason.
 - The workspace is declared trusted for the run, so its own `AGENTS.md` applies. Codex would otherwise save it as a trusted project in the user's configuration.
 - Web search is off, because searches run on OpenAI's side, where the `network` list does not apply.
 - Codex does not report commands that its sandbox refused. `used: shell` and `not_used: shell` do not see those commands.
