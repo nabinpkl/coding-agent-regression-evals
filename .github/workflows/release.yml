@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -28,6 +28,11 @@ jobs:
         with:
           # A poisoned cache entry could end up in the published package.
           cache: false
+
+      - name: Install bubblewrap and allow it to start
+        run: |
+          sudo apt-get update --quiet && sudo apt-get install --yes --quiet bubblewrap
+          sudo sysctl --ignore --write kernel.apparmor_restrict_unprivileged_userns=0
 
       # npm never accepts the same version twice, so a wrong tag could not be corrected later.
       - name: Tag matches the package version
