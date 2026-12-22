@@ -161,6 +161,14 @@ test.skipIf(process.platform !== "linux")("a sandbox that may not start is expla
   expect(output).not.toContain("BROKEN");
 });
 
+test("an agent that is not installed is explained", () => {
+  const env = { ...process.env, PATH: "/usr/bin:/bin", CODEX_HOME: join(root, "home") };
+  const args = [CLI, "check", "--agent", "codex", "--dir", join(root, "expectations")];
+  const { status, stdout, stderr } = spawnSync(process.execPath, args, { env, encoding: "utf8" });
+  expect(status).toBe(2);
+  expect(stdout + stderr).toContain("codex is not installed");
+});
+
 test("usage errors exit 2 without a stack trace", () => {
   for (const args of [["nonsense"], ["check", "--runs", "0"], ["check", "missing"], ["check", "--unknown"]]) {
     const { status, output } = care(...args);

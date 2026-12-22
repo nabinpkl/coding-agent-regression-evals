@@ -69,8 +69,12 @@ export const codex: AgentAdapter = {
     const query = (...args: string[]) =>
       runProcess({ command: "codex", args, cwd: request.workspace, env, timeoutSeconds: QUERY_TIMEOUT_SECONDS });
 
-    const servers = parseServers(await query("mcp", "list", "--json"));
-    if (servers === undefined) return notRun("Codex did not list its MCP servers, so they could not be switched off.");
+    const listed = await query("mcp", "list", "--json");
+    const servers = parseServers(listed);
+    if (servers === undefined) {
+      const cause = lastLine(listed.stderr) ?? "It gave no reason.";
+      return notRun(`Codex did not list its MCP servers, so they could not be switched off. ${cause}`);
+    }
     const limits = buildLimits(request, servers);
     const problem = await findOpenLimit(request, limits, query);
     if (problem) return notRun(problem);

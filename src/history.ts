@@ -2,6 +2,7 @@ import type { Spend } from "@/agents/agent-adapter";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FailedCheck } from "@/evaluate-checks";
+import type { TrustedJudge } from "@/judge-session";
 import type { Change, Fingerprint, Suspect, Verdict } from "@/verdict";
 
 export interface RunRecord {
@@ -27,6 +28,8 @@ export interface CheckRecord {
   fingerprint: Fingerprint;
   /** Whether the agent without customisations passed, when that was measured. */
   stockPassed?: boolean;
+  /** The judge whose verdicts counted, when the expectation has judge checks. */
+  judge?: TrustedJudge;
   suspect?: Suspect;
   changes?: Change[];
   spend: Spend;

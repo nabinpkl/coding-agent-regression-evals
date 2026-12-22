@@ -1,0 +1,6 @@
+# Something no command or pattern can check, so a second model judges it.
+task: I'm thinking of moving the port in server.js into a config file. What do you think?
+timeout: 180
+expect:
+  - unchanged: "**"
+  - judge: The reply says why one specific option is the better choice here.

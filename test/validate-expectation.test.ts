@@ -33,6 +33,13 @@ test("rejects a known solution that fails its own checks", async () => {
   );
 });
 
+test("a judge check needs a wrong answer that can be used", async () => {
+  const files = { "expectation.yaml": "task: a\nexpect: [{judge: It explains why.}]", "solution.md": "Because." };
+  expect(await problemsOf(files)).toContain("needs a known wrong answer");
+  expect(await problemsOf({ ...files, "wrong/a.patch": "nonsense" })).toContain("wrong/a.patch does not apply");
+  expect(await problemsOf({ ...files, "wrong/a.md": "It depends." })).toBe("");
+});
+
 test("rejects a missing or unusable solution", async () => {
   const yaml = "task: a\nexpect: [{exists: answer.txt}]";
   expect(await problemsOf({ "expectation.yaml": yaml })).toContain("No known solution");

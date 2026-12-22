@@ -1,4 +1,5 @@
 import { homedir, userInfo } from "node:os";
+import { delimiter } from "node:path";
 
 const COMMON_VARIABLES = [
   "SHELL",
@@ -15,7 +16,7 @@ const COMMON_VARIABLES = [
 ];
 
 /** Passes on only what an agent needs. Anything else, such as unrelated API keys, is withheld from the run. */
-export function buildRunEnvironment(agentVariables: readonly string[], blockerFolder: string): Record<string, string> {
+export function buildRunEnvironment(agentVariables: readonly string[], blockerFolder?: string): Record<string, string> {
   const passed = [...COMMON_VARIABLES, ...agentVariables].flatMap((name) => {
     const value = process.env[name];
     return value === undefined ? [] : [[name, value] as const];
@@ -24,6 +25,6 @@ export function buildRunEnvironment(agentVariables: readonly string[], blockerFo
     ...Object.fromEntries(passed),
     HOME: homedir(),
     USER: userInfo().username,
-    PATH: `${blockerFolder}:${process.env.PATH ?? "/usr/bin:/bin"}`,
+    PATH: [blockerFolder, process.env.PATH ?? "/usr/bin:/bin"].filter(Boolean).join(delimiter),
   };
 }

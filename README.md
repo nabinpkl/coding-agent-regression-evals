@@ -81,6 +81,15 @@ expectations/date-bug/
 
 The [examples](examples) folder has a complete one, and the [specification](SPEC.md) describes every check and command. When something breaks, `care why <name>` shows the evidence.
 
+Some things no command or pattern can check. For those, a second model can judge one criterion:
+
+```yaml
+expect:
+  - judge: The reply says why one specific option is the better choice here.
+```
+
+You also add a known wrong answer. The judge has to tell it from the good one before its verdicts count, and again before a break is reported. It is optional, runs on Claude Haiku by default, and costs a fraction of a cent per answer. What it judges is sent to Anthropic, also when you test Codex. The `explains-its-choice` example shows the files.
+
 The first check also tells you whether the agent passes without your customisations. If it does, the expectation still catches upstream changes, and it does not show that your own rules work.
 
 ## Safety

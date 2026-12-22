@@ -4,6 +4,8 @@ import { parseArgs } from "node:util";
 import type { AgentAdapter } from "@/agents/agent-adapter";
 import { claudeCode } from "@/agents/claude-code";
 import { codex } from "@/agents/codex";
+import type { Judge } from "@/judge";
+import { claudeJudge } from "@/judges/claude-judge";
 import { checkExpectation } from "@/check-expectation";
 import { SandboxUnavailableError } from "@/confined-command";
 import { ExpectationError, loadExpectations } from "@/expectation";
@@ -22,6 +24,7 @@ Options
   --dir <folder>         Folder of expectations (default: ./expectations)
   --agent <agent>        claude or codex (default: claude)
   --model <model>        Model for the agent (default: the one your setup uses)
+  --judge-model <model>  Model for judge checks, which Claude Code answers (default: haiku)
   --runs <n>             Always run this many times (default: 1, or 3 after a failure)
   --max-cost <usd>       Start no further expectation once this much is spent (claude only)
 
@@ -48,6 +51,7 @@ async function main(): Promise<number> {
       return check(root, name, {
         agent: readAgent(values.agent),
         model: values.model,
+        judge: claudeJudge(values["judge-model"]),
         runs: readPositive("--runs", values.runs, true),
         maxCost: readPositive("--max-cost", values["max-cost"], false),
       });
@@ -75,6 +79,7 @@ function readArguments() {
         dir: { type: "string" },
         agent: { type: "string" },
         model: { type: "string" },
+        "judge-model": { type: "string" },
         runs: { type: "string" },
         "max-cost": { type: "string" },
         help: { type: "boolean", short: "h" },
@@ -113,6 +118,7 @@ async function validate(root: string, name: string | undefined): Promise<number>
 
 interface CheckArguments {
   agent: AgentAdapter;
+  judge: Judge;
   model: string | undefined;
   runs: number | undefined;
   maxCost: number | undefined;
@@ -121,7 +127,7 @@ interface CheckArguments {
 async function check(
   root: string,
   name: string | undefined,
-  { agent, model, runs, maxCost }: CheckArguments,
+  { agent, judge, model, runs, maxCost }: CheckArguments,
 ): Promise<number> {
   if (maxCost !== undefined && !agent.reportsCost) {
     throw new UsageError(`--max-cost does not work with ${agent.name}, which reports tokens and no cost.`);
@@ -142,7 +148,7 @@ async function check(
       incomplete = true;
       continue;
     }
-    const record = await checkExpectation(expectation, { agent, model, runs, history });
+    const record = await checkExpectation(expectation, { agent, judge, model, runs, history });
     appendHistory(root, record);
     console.log([formatVerdictLine(record), ...formatDetails(record)].join("\n"));
     spent += record.spend.usd;

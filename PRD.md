@@ -16,8 +16,9 @@ The first release is ready when all of these are true:
 ## Next
 
 - **Linux.** Whole runs with a real agent still need to be tried there.
+- **Codex as a judge.** It took 10 to 61 seconds per answer in a trial, for an unknown reason.
 - **Named MCP servers** for expectations that depend on them.
 
 ## Out of scope
 
-Ranking models, AI judges, a dashboard, a hosted service, scheduling, and repairing the setup.
+Ranking models, scores, a dashboard, a hosted service, scheduling, and repairing the setup.

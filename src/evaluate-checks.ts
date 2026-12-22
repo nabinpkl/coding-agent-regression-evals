@@ -2,8 +2,14 @@ import { cpSync } from "node:fs";
 import { describeCheck, type Check, type Expectation, type ToolKind } from "@/expectation";
 import { runConfinedCommand } from "@/confined-command";
 import { matchesGlob } from "@/glob-match";
-import { hashFiles, listFiles } from "@/workspace-files";
+import { changedFiles } from "@/workspace-changes";
+import { listFiles } from "@/workspace-files";
 import type { Workspace } from "@/workspace";
+
+/** Every check that needs no judge. */
+export type OrdinaryCheck = Exclude<Check, { kind: "judge" }>;
+
+export const isOrdinary = (check: Check): check is OrdinaryCheck => check.kind !== "judge";
 
 export interface FailedCheck {
   check: string;
@@ -21,11 +27,11 @@ const DETAIL_LIMIT = 600;
 /** File checks look at the workspace as the agent left it. Hidden checks are copied in only afterwards. */
 export async function findFailedChecks(
   expectation: Expectation,
-  checks: readonly Check[],
+  checks: readonly OrdinaryCheck[],
   workspace: Workspace,
   outcome: Outcome,
 ): Promise<FailedCheck[]> {
-  const details = new Map<Check, string | undefined>();
+  const details = new Map<OrdinaryCheck, string | undefined>();
   for (const check of checks)
     if (check.kind !== "run") details.set(check, inspect(check, expectation, workspace, outcome));
 
@@ -41,7 +47,7 @@ export async function findFailedChecks(
 
 /** Returns why the check failed, or undefined when it passed. */
 function inspect(
-  check: Exclude<Check, { kind: "run" }>,
+  check: Exclude<OrdinaryCheck, { kind: "run" }>,
   expectation: Expectation,
   workspace: Workspace,
   outcome: Outcome,
@@ -69,16 +75,4 @@ async function runCheck(command: string, workspace: Workspace): Promise<string |
   if (result.timedOut) return `Timed out after ${RUN_CHECK_TIMEOUT_SECONDS} seconds.`;
   if (result.exitCode === 0) return undefined;
   return `Exit code ${result.exitCode ?? "none"}. ${`${result.stdout}\n${result.stderr}`.trim().slice(-DETAIL_LIMIT)}`;
-}
-
-/** Compares with the original files rather than with git, because the agent can commit or rewrite history. */
-function changedFiles(before: string | undefined, after: string, glob: string): string[] {
-  const matching = (root: string) =>
-    hashFiles(
-      root,
-      listFiles(root).filter((path) => matchesGlob(path, glob)),
-    );
-  const old = before === undefined ? new Map<string, string>() : matching(before);
-  const now = matching(after);
-  return [...new Set([...old.keys(), ...now.keys()])].filter((path) => old.get(path) !== now.get(path)).sort();
 }

@@ -5,13 +5,13 @@ typecheck:
     bunx --no-install tsc
 
 lint:
-    bunx --no-install oxlint --report-unused-disable-directives-severity=error src test
+    bunx --no-install oxlint --report-unused-disable-directives-severity=error src test scripts
 
 format-check:
-    bunx --no-install oxfmt --check src test
+    bunx --no-install oxfmt --check src test scripts
 
 format:
-    bunx --no-install oxfmt src test
+    bunx --no-install oxfmt src test scripts
 
 test:
     bun test
@@ -36,3 +36,7 @@ package-smoke: build
 # Run the tool from source: just care check --dir examples
 care *args:
     bun src/cli.ts {{args}}
+
+# Tries to manipulate a real judge. Costs a few cents. For another model: just judge-attacks sonnet
+judge-attacks *model:
+    bun scripts/judge-attacks.ts {{model}}

@@ -23,7 +23,7 @@ const TOOL_KIND_BY_NAME: Record<string, ToolKind> = {
   Workflow: "subagent",
 };
 
-const PASSED_VARIABLES = [
+export const CLAUDE_VARIABLES = [
   "CLAUDE_CONFIG_DIR",
   "CLAUDE_CODE_OAUTH_TOKEN",
   "CLAUDE_CODE_USE_BEDROCK",
@@ -44,7 +44,7 @@ export const claudeCode: AgentAdapter = {
       command: "claude",
       args: buildArguments(request),
       cwd: request.workspace,
-      env: buildRunEnvironment(PASSED_VARIABLES, request.blockerFolder),
+      env: buildRunEnvironment(CLAUDE_VARIABLES, request.blockerFolder),
       timeoutSeconds: request.timeoutSeconds,
     });
     return readClaudeOutput(result);

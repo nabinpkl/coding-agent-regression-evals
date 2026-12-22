@@ -5,6 +5,7 @@
 ## Commands
 
 - `just check` runs everything: types, lint, formatting and tests. It calls no model and costs nothing.
+- `just judge-attacks` tries to manipulate a real judge. Run it after changing the judge's prompt. It costs a few cents.
 - `just care check --dir examples` runs the tool from source. It makes real model calls.
 - Runtimes are pinned in `mise.toml`. Use Bun for packages, never npm or pnpm.
 
@@ -16,6 +17,7 @@
 - Only `src/agents/` may know about a specific agent.
 - Never run git, or any other program, in a workspace after an agent has worked there, unless it goes through `runConfinedCommand`. Its files and git settings are untrusted.
 - Protection must hold in stock runs too, where the agent's hooks are off.
+- What a judge gets leaves the machine. Never add file contents from outside the workspace to it.
 - Import with `@/` paths. A second runtime dependency needs a decision record.
 
 ## Releases

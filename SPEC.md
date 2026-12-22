@@ -53,11 +53,28 @@ An expectation about the agent's answer has a `solution.md` file in place of `so
 | `reply_not: <regex>` | The agent's final message does not match |
 | `used: <tool>` | The agent called the tool at least once |
 | `not_used: <tool>` | The agent never called the tool |
+| `judge: <criterion>` | A second model finds that the criterion is met (see Judge checks) |
 
 - `care` maps the names `shell`, `edit`, `read`, `web`, `skill` and `subagent` to each agent's own tool names.
 - `unchanged` compares with the original starting files. Git is not used, because an agent can commit its work or rewrite the history.
 - File checks look at the workspace as the agent left it. The `checks/` folder is copied in afterwards, just before the `run` checks.
 - `used` and `not_used` are for rules about conduct, such as "never spawn subagents unless asked". A check on the result is preferred wherever one is possible.
+
+### Judge checks
+
+A `judge` check is for what the other checks cannot decide, such as "The reply says why one option is better". It is one criterion with a yes-or-no answer. Expectations without a `judge` check never start a judge.
+
+A judge check needs at least one known wrong answer, in a `wrong/` folder: `<name>.md` for a reply, `<name>.patch` for changes to the starting files, or both with the same name.
+
+1. The ordinary checks run first. If one fails, the run has failed and no judge is asked.
+2. Before its verdicts count, the judge gets the known answers. It has to accept the good one, and to reject at least one wrong one for each criterion. This is repeated when the expectation, the judge's version or its model changes.
+3. The judge gets the task, one criterion, the reply and the file changes as text. It quotes the deciding words and answers pass, fail or unsure. A verdict with a quote that is not in the text does not count.
+4. One pass with a quote is enough. Otherwise two equal answers out of three decide.
+5. Before a break is reported, a judge that rejected something gets the known answers again. If it now gets them wrong, the judge has changed, and the result is `not run`.
+
+If the judge is unsure, gets the known answers wrong or cannot be reached, the result is `not run`. If the agent delivered neither a reply nor a change, a judge check fails without asking.
+
+The judge is Claude Code without tools, files or the user's customisations. Its default model is Haiku. Everything it judges is sent to its provider, also when the tested agent is Codex. Links, shared files, large files and files that are not text are named and their contents are not sent. If all changes together are too long, the result is `not run`.
 
 ### Validation
 
@@ -65,6 +82,7 @@ An expectation about the agent's answer has a `solution.md` file in place of `so
 
 1. The untouched starting files and an empty reply must fail at least one check. Otherwise an agent that does nothing would pass. An expectation with only `not_used` checks is rejected for this reason, so it needs a check on the result as well.
 2. The starting files with the known solution applied must pass every `run`, `exists`, `unchanged`, `reply` and `reply_not` check. Otherwise the task may be impossible.
+3. With a `judge` check, there must be a known wrong answer, and its patch must apply. The judge itself is tested during `care check`, because that calls a model.
 
 ## 3. Commands
 
@@ -75,7 +93,7 @@ An expectation about the agent's answer has a `solution.md` file in place of `so
 | `care why <name>` | Prints the evidence behind the latest break |
 | `care history [name]` | Prints past verdicts with dates and use |
 
-Every command accepts `--dir`, the folder of expectations, which is `./expectations` by default. `care check` also accepts `--agent`, `--model`, `--runs N` and `--max-cost`. It validates each expectation first and does not run an unsound one.
+Every command accepts `--dir`, the folder of expectations, which is `./expectations` by default. `care check` also accepts `--agent`, `--model`, `--judge-model`, `--runs N` and `--max-cost`. It validates each expectation first and does not run an unsound one.
 
 `care check` exits 0 when no expectation is broken, 1 when at least one is broken, and 2 when at least one could not run and none is broken.
 
@@ -101,7 +119,7 @@ ask-before-build         BROKEN   0/3   $0.27
 | `holds` | The first run passed |
 | `flaky` | One of three runs failed |
 | `broken` | Two or three of three runs failed |
-| `not run` | The agent could not work: expired login, rate limit or API error |
+| `not run` | The agent could not work, for example because of an expired login, a rate limit or an API error, or a judge could not be trusted |
 
 A timeout counts as a failed run. A `not run` result never counts as a break.
 

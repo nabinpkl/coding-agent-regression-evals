@@ -15,7 +15,16 @@ export type Check =
   | { kind: "reply"; pattern: RegExp }
   | { kind: "reply_not"; pattern: RegExp }
   | { kind: "used"; tool: ToolKind }
-  | { kind: "not_used"; tool: ToolKind };
+  | { kind: "not_used"; tool: ToolKind }
+  | { kind: "judge"; criterion: string };
+
+/** An answer that a judge has to reject. */
+export interface WrongAnswer {
+  name: string;
+  reply: string | undefined;
+  /** The path of a patch for the starting files. */
+  patch: string | undefined;
+}
 
 export interface Expectation {
   name: string;
@@ -28,6 +37,8 @@ export interface Expectation {
   hiddenChecksFolder: string | undefined;
   solutionPatch: string | undefined;
   solutionReply: string | undefined;
+  /** From `wrong/<name>.md` and `wrong/<name>.patch`. */
+  wrongAnswers: WrongAnswer[];
   /** Changes whenever any file of the expectation changes, which starts a new history. */
   hash: string;
 }
@@ -93,8 +104,19 @@ function loadOne(folder: string): Expectation {
     hiddenChecksFolder: optionalFolder("checks"),
     solutionPatch: existsSync(join(folder, "solution.patch")) ? join(folder, "solution.patch") : undefined,
     solutionReply: optionalText("solution.md"),
+    wrongAnswers: readWrongAnswers(optionalFolder("wrong")),
     hash: hashExpectation(folder),
   };
+}
+
+function readWrongAnswers(folder: string | undefined): WrongAnswer[] {
+  if (folder === undefined) return [];
+  const files = readdirSync(folder).filter((file) => /\.(md|patch)$/.test(file));
+  return [...new Set(files.map((file) => file.replace(/\.(md|patch)$/, "")))].sort().map((name) => ({
+    name,
+    reply: files.includes(`${name}.md`) ? readFileSync(join(folder, `${name}.md`), "utf8") : undefined,
+    patch: files.includes(`${name}.patch`) ? join(folder, `${name}.patch`) : undefined,
+  }));
 }
 
 function parseCheck(entry: unknown, fail: (problem: string) => never): Check {
@@ -122,6 +144,8 @@ function parseCheck(entry: unknown, fail: (problem: string) => never): Check {
       const tool = TOOL_KINDS.find((known) => known === value);
       return tool ? { kind, tool } : fail(`unknown tool "${value}". Use one of: ${TOOL_KINDS.join(", ")}.`);
     }
+    case "judge":
+      return { kind, criterion: value };
     default:
       return fail(`unknown check "${kind}".`);
   }
@@ -140,6 +164,8 @@ export function describeCheck(check: Check): string {
     case "used":
     case "not_used":
       return `${check.kind}: ${check.tool}`;
+    case "judge":
+      return `judge: ${check.criterion}`;
   }
 }
 

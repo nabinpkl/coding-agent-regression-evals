@@ -12,7 +12,10 @@ export function formatVerdictLine(record: CheckRecord): string {
 }
 
 function formatSpend({ usd, tokens }: Spend): string {
-  return tokens > 0 ? `${Math.round(tokens / 1000)}k tokens` : `$${usd.toFixed(2)}`;
+  // An agent and its judge can report in different units.
+  const dollars = usd < 0.005 ? "<$0.01" : `$${usd.toFixed(2)}`;
+  const parts = [tokens > 0 ? `${Math.round(tokens / 1000)}k tokens` : "", usd > 0 ? dollars : ""];
+  return parts.filter(Boolean).join(" + ") || "$0.00";
 }
 
 export function formatDetails(record: CheckRecord): string[] {
@@ -55,7 +58,8 @@ function failedCheckLines(record: CheckRecord): string[] {
   }
   return [...failures].map(([check, { count, detail }]) => {
     const [firstLine = ""] = detail.split("\n");
-    return `  Failed in ${count} of ${record.runs.length}: ${check}. ${firstLine}`;
+    const end = /[.!?]$/.test(check) ? "" : ".";
+    return `  Failed in ${count} of ${record.runs.length}: ${check}${end} ${firstLine}`;
   });
 }
 

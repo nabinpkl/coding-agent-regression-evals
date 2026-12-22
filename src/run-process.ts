@@ -75,9 +75,11 @@ export function runProcess(request: ProcessRequest): Promise<ProcessResult> {
       clearTimeout(forceKill);
       process.off("SIGINT", interrupted);
     };
-    child.on("error", (error) => {
+    child.on("error", (error: NodeJS.ErrnoException) => {
       stopWatching();
-      reject(error);
+      if (error.code !== "ENOENT") return reject(error);
+      const stderr = `${request.command} is not installed.`;
+      resolve({ exitCode: undefined, stdout: "", stderr, timedOut: false, seconds: 0 });
     });
     child.on("close", (code) => {
       stopWatching();
