@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 624" role="img" aria-labelledby="title desc">
+  <title id="title">How care works</title>
+  <desc id="desc">1: You describe a job, what must be true after it and a known answer. 2: Your agent does the job with your real setup, its rules, skills, hooks and plugins, in a sandboxed temporary folder. 3: Checks look at the commands, files, reply and tools. 4: The verdict is holds, flaky or broken. A failure leads to two more runs. 5: For a broken expectation, care compares a stock agent and what changed since it last held. 6: That gives a suspect: your setup, upstream or unknown. Every verdict is kept in a history on your machine.</desc>
+  <style>
+    svg { --page: #faf7f1; --card: #ffffff; --line: #ddd5c7; --ink: #23262b; --soft: #625d54; --mine: #0b7a75; --mine-soft: #def0ed; --on: #ffffff; --plain: #8b867c; --plain-soft: #efebe3; --spark: #d9772b; --good: #23875a; --warn: #c07a0c; --bad: #c8412f; }
+    @media (prefers-color-scheme: dark) {
+      svg { --page: #15181a; --card: #1e2325; --line: #3b4244; --ink: #eeebe5; --soft: #aeaaa1; --mine: #56c7bd; --mine-soft: #1c3936; --on: #10201e; --plain: #8f8b83; --plain-soft: #2a2f31; --spark: #f0a05c; --good: #57c78f; --warn: #e6ab4a; --bad: #f0806f; }
+    }
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; fill: var(--ink); }
+    .title { font-size: 17px; font-weight: 650; }
+    .word { font-size: 15px; font-weight: 600; }
+    .note { font-size: 13.5px; fill: var(--soft); }
+    .number { font-size: 13px; font-weight: 700; fill: var(--on); text-anchor: middle; }
+    .page { fill: var(--page); }
+    .card { fill: var(--card); stroke: var(--line); stroke-width: 1.5; }
+    .sandbox { fill: var(--mine-soft); stroke: var(--mine); stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .flow { fill: none; stroke: var(--plain); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .head { fill: var(--plain); }
+    .icon { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .icon .paper { fill: var(--card); }
+    .icon .tint { fill: var(--mine-soft); }
+    .icon .spark { fill: var(--spark); }
+    .icon .gray { fill: var(--plain-soft); }
+    .icon .mine { stroke: var(--mine); }
+    .icon .faint { stroke: var(--plain); }
+    .icon .plus { stroke: var(--good); }
+    .icon .minus { stroke: var(--bad); }
+    .on { fill: none; stroke: var(--on); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .fill-mine { fill: var(--mine); } .fill-good { fill: var(--good); } .fill-warn { fill: var(--warn); } .fill-bad { fill: var(--bad); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="head" d="M1 1 9 5 1 9z"/></marker>
+  </defs>
+
+  <rect class="page" width="880" height="624" rx="16"/>
+
+  <!-- 1. The job -->
+  <rect class="card" x="24" y="40" width="216" height="200" rx="14"/>
+  <g class="icon" transform="translate(48 68)">
+    <rect class="paper" x="1" y="7" width="50" height="60" rx="7"/>
+    <rect class="tint" x="14" y="1" width="24" height="13" rx="5"/>
+    <path class="mine" d="M10 28l4 4 7-8M10 44l4 4 7-8"/>
+    <path class="faint" d="M28 29h14M28 45h14M12 58h30"/>
+  </g>
+  <g class="icon" transform="translate(118 100) rotate(40)">
+    <path class="paper" d="M-5.5 11 0 22 5.5 11z"/><rect class="spark" x="-5.5" y="-22" width="11" height="33" rx="2"/><path d="M-5.5-14h11"/>
+  </g>
+  <text class="title" x="48" y="172">Describe a job</text>
+  <text class="note" x="48" y="196">What must be true after it,</text>
+  <text class="note" x="48" y="215">and an answer you know</text>
+
+  <!-- 2. The run -->
+  <rect class="sandbox" x="288" y="40" width="304" height="200" rx="14"/>
+  <g class="icon" transform="translate(312 68)">
+    <rect class="paper" x="1" y="1" width="92" height="66" rx="8"/>
+    <path d="M1 17h92"/>
+    <path class="mine" d="M14 32l9 8-9 8M29 49h10"/>
+  </g>
+  <circle class="fill-bad" cx="325" cy="77" r="2.6"/><circle class="fill-warn" cx="334" cy="77" r="2.6"/><circle class="fill-good" cx="343" cy="77" r="2.6"/>
+  <g class="icon" transform="translate(378 122)">
+    <path d="M0-17v-5"/><circle class="spark" cx="0" cy="-24" r="2.5"/><rect class="spark" x="-14" y="-17" width="28" height="21" rx="6"/><path d="M-5.5-9v3M5.5-9v3M-17-9v5M17-9v5"/>
+  </g>
+  <g class="icon" transform="translate(418 72)">
+    <rect class="paper" x="2" y="0" width="17" height="21" rx="3"/><path class="mine" d="M6 6h9M6 11h9M6 16h5"/>
+  </g>
+  <text class="note" x="446" y="87">rules</text>
+  <g class="icon" transform="translate(498 72)">
+    <path class="paper" d="M11 0l3 7 7.5.7-5.7 5 1.8 7.3L11 16.2 4.4 20l1.8-7.3-5.7-5L8 7z"/>
+  </g>
+  <text class="note" x="526" y="87">skills</text>
+  <g class="icon" transform="translate(418 112)">
+    <circle class="paper" cx="15" cy="3" r="2.5"/><path d="M15 6v9a5.5 5.5 0 0 1-11 0v-4l4 4"/>
+  </g>
+  <text class="note" x="446" y="127">hooks</text>
+  <g class="icon" transform="translate(498 111)">
+    <path d="M7 0v6M15 0v6M11 18v4"/><path class="paper" d="M3 6h16v4a8 8 0 0 1-16 0z"/>
+  </g>
+  <text class="note" x="526" y="127">plugins</text>
+  <text class="title" x="312" y="172">Run it with your real setup</text>
+  <g class="icon" transform="translate(312 183)">
+    <path class="mine" d="M4 8V5.5a4.5 4.5 0 0 1 9 0V8"/><rect class="mine paper" x="1" y="8" width="15" height="11" rx="3"/>
+  </g>
+  <text class="note" x="338" y="196">Sandboxed in a temporary folder:</text>
+  <text class="note" x="338" y="215">no pushes, no MCP servers</text>
+
+  <!-- 3. The checks -->
+  <rect class="card" x="640" y="40" width="216" height="200" rx="14"/>
+  <g class="icon" transform="translate(664 68)">
+    <rect class="paper" x="1" y="1" width="50" height="64" rx="7"/>
+    <path class="faint" d="M11 15h30M11 26h18M11 37h12M11 48h10"/>
+    <circle class="tint" cx="48" cy="40" r="17"/>
+    <path class="mine" d="M40 40.5l5.5 5.5 10-11"/>
+    <path stroke-width="4.5" d="M61 53l11 11"/>
+  </g>
+  <text class="title" x="664" y="172">Check the result</text>
+  <text class="note" x="664" y="196">Commands and files,</text>
+  <text class="note" x="664" y="215">the reply and tools used</text>
+
+  <!-- 4. The verdict -->
+  <rect class="card" x="640" y="312" width="216" height="196" rx="14"/>
+  <text class="title" x="664" y="352">Verdict</text>
+  <circle class="fill-good" cx="677" cy="386" r="13"/><path class="on" d="M671 386.5l4.5 4.5 7.5-9"/>
+  <text class="word" x="702" y="391">holds</text>
+  <circle class="fill-warn" cx="677" cy="426" r="13"/><path class="on" d="M669.5 428l4-5 3.5 6 3.5-6 4 5"/>
+  <text class="word" x="702" y="431">flaky</text><text class="note" x="768" y="431">1 of 3 fails</text>
+  <circle class="fill-bad" cx="677" cy="466" r="13"/><path class="on" d="M672 461l10 10M682 461l-10 10"/>
+  <text class="word" x="702" y="471">broken</text><text class="note" x="768" y="471">2 or 3 fail</text>
+
+  <!-- 5. The comparison -->
+  <rect class="card" x="288" y="312" width="304" height="196" rx="14"/>
+  <path d="M434 336V484" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+  <g class="icon" transform="translate(312 338)">
+    <rect class="gray" x="1" y="1" width="74" height="54" rx="7"/>
+    <path class="faint" d="M1 13h74M10 27l6 6-6 6"/>
+  </g>
+  <g class="icon" transform="translate(361 384) scale(.9)">
+    <path d="M0-17v-5"/><circle class="paper" cx="0" cy="-24" r="2.5"/><rect class="paper" x="-14" y="-17" width="28" height="21" rx="6"/><path d="M-5.5-9v3M5.5-9v3M-17-9v5M17-9v5"/>
+  </g>
+  <text class="title" x="312" y="428">Stock agent</text>
+  <text class="note" x="312" y="452">Same job, none</text>
+  <text class="note" x="312" y="471">of your setup</text>
+  <g class="icon" transform="translate(456 338)">
+    <rect class="gray" x="17" y="1" width="42" height="48" rx="6"/>
+    <rect class="paper" x="1" y="8" width="42" height="48" rx="6"/>
+    <path class="plus" d="M9 23h8M13 19v8M23 23h12"/>
+    <path class="minus" d="M9 40h8M23 40h12"/>
+  </g>
+  <text class="title" x="456" y="428">What changed</text>
+  <text class="note" x="456" y="452">Since the job</text>
+  <text class="note" x="456" y="471">last held</text>
+
+  <!-- 6. The suspect -->
+  <rect class="card" x="24" y="312" width="216" height="196" rx="14"/>
+  <text class="title" x="48" y="352">Suspect</text>
+  <g class="icon" transform="translate(48 374)">
+    <path d="M1 4h24M1 12h24M1 20h24"/><circle class="tint mine" cx="8" cy="4" r="3.5"/><circle class="tint mine" cx="18" cy="12" r="3.5"/><circle class="tint mine" cx="10" cy="20" r="3.5"/>
+  </g>
+  <text class="word" x="88" y="391">Your setup</text>
+  <g class="icon" transform="translate(47 414)">
+    <path class="gray" d="M8 21a6 6 0 0 1-.6-12A8 8 0 0 1 22.5 8.5 6.3 6.3 0 0 1 22 21z"/><path d="M15 17.5V11M12 13.5l3-3 3 3"/>
+  </g>
+  <text class="word" x="88" y="431">Upstream</text>
+  <g class="icon" transform="translate(48 453)">
+    <circle class="paper" cx="13" cy="13" r="12"/><path d="M9.5 10a3.5 3.5 0 1 1 5.2 3c-1.1.6-1.7 1.3-1.7 2.5M13 19.2v.1"/>
+  </g>
+  <text class="word" x="88" y="471">Unknown</text>
+
+  <!-- History -->
+  <rect class="card" x="24" y="548" width="832" height="52" rx="14"/>
+  <g class="icon" transform="translate(48 561)">
+    <path d="M3.5 7A12 12 0 1 1 1 14M3 1.5V7.5H9"/><path class="mine" d="M13 7v7l5 3"/>
+  </g>
+  <text class="title" x="88" y="580">History</text>
+  <path d="M172 574H372" fill="none" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/>
+  <circle class="fill-good" cx="176" cy="574" r="7"/><circle class="fill-good" cx="208" cy="574" r="7"/><circle class="fill-warn" cx="240" cy="574" r="7"/><circle class="fill-good" cx="272" cy="574" r="7"/><circle class="fill-good" cx="304" cy="574" r="7"/><circle class="fill-good" cx="336" cy="574" r="7"/><circle class="fill-bad" cx="368" cy="574" r="7"/>
+  <text class="note" x="400" y="579">Every verdict and the setup it ran on, kept on your machine</text>
+
+  <!-- Flow -->
+  <path class="flow" d="M242 140H284" marker-end="url(#arrow)"/>
+  <path class="flow" d="M594 140H636" marker-end="url(#arrow)"/>
+  <path class="flow" d="M790 242V308" marker-end="url(#arrow)"/>
+  <path class="flow" d="M712 310V276H440V244" marker-end="url(#arrow)"/>
+  <rect class="page" x="488" y="264" width="194" height="24"/>
+  <g class="icon" transform="translate(496 267)"><path class="faint" d="M15.5 5.5A8 8 0 1 0 17 10M16.5 1v5h-5"/></g>
+  <text class="note" x="522" y="281">Failed? Two more runs</text>
+  <path class="flow" d="M638 466H596" marker-end="url(#arrow)"/>
+  <path class="flow" d="M286 410H244" marker-end="url(#arrow)"/>
+  <path class="flow" d="M748 510V544" marker-end="url(#arrow)"/>
+  <path class="flow" d="M508 546V512" marker-end="url(#arrow)"/>
+
+  <!-- Step numbers -->
+  <circle class="fill-mine" cx="48" cy="40" r="13"/><text class="number" x="48" y="44.5">1</text>
+  <circle class="fill-mine" cx="312" cy="40" r="13"/><text class="number" x="312" y="44.5">2</text>
+  <circle class="fill-mine" cx="664" cy="40" r="13"/><text class="number" x="664" y="44.5">3</text>
+  <circle class="fill-mine" cx="664" cy="312" r="13"/><text class="number" x="664" y="316.5">4</text>
+  <circle class="fill-mine" cx="312" cy="312" r="13"/><text class="number" x="312" y="316.5">5</text>
+  <circle class="fill-mine" cx="48" cy="312" r="13"/><text class="number" x="48" y="316.5">6</text>
+</svg>

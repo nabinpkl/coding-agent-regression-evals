@@ -31,6 +31,10 @@ ask-before-build         BROKEN   0/3   $0.27
 
 When a job breaks, `care` repeats it to rule out bad luck, then tries the same job on the agent without your customisations. That separates a problem in your setup from a change upstream.
 
+## How it works
+
+![You describe a job. Your agent does it with your real setup in a sandboxed temporary folder. Checks look at the result, and the verdict is holds, flaky or broken. For a break, care compares a run without your customisations and what changed since the job last held, and names a suspect.](docs/how-care-works.svg)
+
 ## Install
 
 You need macOS or Linux, Node.js 22 or later, and [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli), logged in. On Linux, also install `bubblewrap`, which both agents use for their own sandbox. Docker is not needed.
