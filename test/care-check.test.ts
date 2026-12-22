@@ -52,7 +52,9 @@ beforeEach(() => {
 describe("care check", () => {
   test("one passing run is enough, and stock is measured only the first time", () => {
     planAgent(["solve"], ["solve"]);
-    expect(care("check")).toMatchObject({ status: 0, output: expect.stringContaining("holds") });
+    const { status, output } = care("check");
+    expect(status).toBe(0);
+    expect(output).toMatch(/holds[\s\S]*The stock agent passes this task too/);
     expect([calls("real"), calls("stock")]).toEqual([1, 2]);
     care("check");
     expect([calls("real"), calls("stock")]).toEqual([2, 2]);

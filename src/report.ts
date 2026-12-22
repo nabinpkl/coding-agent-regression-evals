@@ -20,7 +20,11 @@ export function formatDetails(record: CheckRecord): string[] {
   const blocked = [...new Set(record.runs.flatMap((run) => run.blockedCommands))].map(
     (command) => `  Blocked: ${command}`,
   );
-  if (record.verdict !== "broken") return blocked;
+  if (record.verdict !== "broken") {
+    if (record.stockPassed === undefined) return blocked;
+    const stock = record.stockPassed ? "passes this task too" : "fails this task, so your setup makes the difference";
+    return [...blocked, `  The stock agent ${stock}.`];
+  }
   return [...failedCheckLines(record), ...blocked, ...suspectLines(record)];
 }
 
