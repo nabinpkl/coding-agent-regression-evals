@@ -5,6 +5,7 @@ import type { AgentAdapter } from "@/agents/agent-adapter";
 import { claudeCode } from "@/agents/claude-code";
 import { codex } from "@/agents/codex";
 import { checkExpectation } from "@/check-expectation";
+import { SandboxUnavailableError } from "@/confined-command";
 import { ExpectationError, loadExpectations } from "@/expectation";
 import { appendHistory, readHistory } from "@/history";
 import { formatDetails, formatHistoryLine, formatVerdictLine, formatWhy } from "@/report";
@@ -156,7 +157,7 @@ try {
   process.exitCode = await main();
 } catch (error) {
   if (error instanceof UsageError) console.error(`${error.message}\n\n${USAGE}`);
-  else if (error instanceof ExpectationError) console.error(error.message);
+  else if (error instanceof ExpectationError || error instanceof SandboxUnavailableError) console.error(error.message);
   else throw error;
   process.exitCode = 2;
 }

@@ -1,39 +1,90 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { pathsPrivateFromChecks } from "@/private-paths";
-import { runProcess, type ProcessResult } from "@/run-process";
+import { lastLine, runProcess, type ProcessResult } from "@/run-process";
 
-const SANDBOX_EXEC = "/usr/bin/sandbox-exec";
+/** The system cannot confine check commands, so nothing was run. */
+export class SandboxUnavailableError extends Error {
+  override name = "SandboxUnavailableError";
+}
+
+interface Confinement {
+  /** The folder a command starts in and may write to. */
+  workspace: string;
+  /** Temporary files of the command. */
+  scratch: string;
+}
+
+type Sandbox = (confinement: Confinement) => { command: string; args: string[] };
+
+const SANDBOXES: Partial<Record<NodeJS.Platform, { wrap: Sandbox; help: string }>> = {
+  darwin: { wrap: wrapWithSandboxExec, help: "The macOS program sandbox-exec did not work." },
+  linux: {
+    wrap: wrapWithBubblewrap,
+    help: "Install bubblewrap. If it is installed, the system may not allow it to start, which is the default on some Ubuntu versions.",
+  },
+};
+
+const PROBE_TIMEOUT_SECONDS = 10;
+let probe: Promise<void> | undefined;
 
 /**
  * Runs a check command. It may execute code the agent wrote, after the agent's own sandbox has ended,
  * so it gets no network, may write only to the workspace, and cannot read common credential folders.
  */
-export function runConfinedCommand(
+export async function runConfinedCommand(
   command: string,
   workspace: string,
   scratch: string,
   timeoutSeconds: number,
 ): Promise<ProcessResult> {
-  if (process.platform !== "darwin" || !existsSync(SANDBOX_EXEC)) {
-    throw new Error("`run` checks need the macOS sandbox. Other systems are not supported yet.");
-  }
   mkdirSync(scratch, { recursive: true });
+  const confinement = { workspace, scratch };
+  // Without this, a sandbox that cannot start would look like a failed check and be reported as a break.
+  probe ??= confirmSandboxStarts(confinement);
+  await probe;
+  return runConfined(command, confinement, timeoutSeconds);
+}
+
+async function confirmSandboxStarts(confinement: Confinement): Promise<void> {
+  const sandbox = SANDBOXES[process.platform];
+  if (!sandbox) throw new SandboxUnavailableError(`\`run\` checks do not work on ${process.platform} yet.`);
+  let problem: string | undefined;
+  try {
+    const result = await runConfined("echo started", confinement, PROBE_TIMEOUT_SECONDS);
+    if (result.stdout.trim() === "started") return;
+    problem = lastLine(result.stderr);
+  } catch (error) {
+    problem = (error as Error).message;
+  }
+  throw new SandboxUnavailableError(`\`run\` checks need a sandbox. ${sandbox.help} (${problem ?? "no output"})`);
+}
+
+function runConfined(command: string, confinement: Confinement, timeoutSeconds: number): Promise<ProcessResult> {
+  const sandbox = SANDBOXES[process.platform];
+  if (!sandbox) throw new SandboxUnavailableError(`No sandbox for ${process.platform}.`);
+  const { command: program, args } = sandbox.wrap(confinement);
   return runProcess({
-    command: SANDBOX_EXEC,
-    args: ["-p", sandboxProfile(workspace, scratch), "/bin/sh", "-c", command],
-    cwd: workspace,
-    env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: homedir(), TMPDIR: scratch, LANG: "en_US.UTF-8", CI: "1" },
+    command: program,
+    args: [...args, "/bin/sh", "-c", command],
+    cwd: confinement.workspace,
+    env: {
+      PATH: process.env.PATH ?? "/usr/bin:/bin",
+      HOME: homedir(),
+      TMPDIR: confinement.scratch,
+      LANG: "en_US.UTF-8",
+      CI: "1",
+    },
     timeoutSeconds,
   });
 }
 
-function sandboxProfile(workspace: string, scratch: string): string {
+function wrapWithSandboxExec({ workspace, scratch }: Confinement) {
   const quote = (path: string) => `"${path.replace(/[\\"]/g, "\\$&")}"`;
   const privatePaths = pathsPrivateFromChecks()
     .map((path) => `(subpath ${quote(path)})`)
     .join(" ");
-  return [
+  const profile = [
     "(version 1)",
     "(allow default)",
     "(deny network*)",
@@ -41,4 +92,40 @@ function sandboxProfile(workspace: string, scratch: string): string {
     `(allow file-write* (subpath ${quote(workspace)}) (subpath ${quote(scratch)}) (literal "/dev/null") (literal "/dev/tty") (literal "/dev/dtracehelper"))`,
     `(deny file-read* ${privatePaths})`,
   ].join("\n");
+  return { command: "/usr/bin/sandbox-exec", args: ["-p", profile] };
+}
+
+function wrapWithBubblewrap({ workspace, scratch }: Confinement) {
+  // A private folder is covered with an empty one, and a private file with an empty device. Later options win.
+  const covered = [
+    ...new Set(
+      pathsPrivateFromChecks()
+        .filter(existsSync)
+        .map((path) => realpathSync(path)),
+    ),
+  ];
+  const cover = covered.flatMap((path) =>
+    statSync(path).isDirectory() ? ["--tmpfs", path] : ["--ro-bind", "/dev/null", path],
+  );
+  return {
+    command: "bwrap",
+    args: [
+      ...["--ro-bind", "/", "/"],
+      ...["--dev", "/dev"],
+      ...["--proc", "/proc"],
+      // Sockets of local services, such as Docker, are files here. No network does not cover them.
+      ...["--tmpfs", "/tmp"],
+      ...["--tmpfs", "/run"],
+      ...cover,
+      ...["--bind", workspace, workspace],
+      ...["--bind", scratch, scratch],
+      ...["--chdir", workspace],
+      "--unshare-net",
+      "--unshare-pid",
+      "--unshare-ipc",
+      "--new-session",
+      "--die-with-parent",
+      "--",
+    ],
+  };
 }

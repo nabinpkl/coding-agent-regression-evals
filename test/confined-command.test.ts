@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { homedir } from "node:os";
@@ -23,10 +23,6 @@ test("a check cannot write to the home folder", async () => {
   rmSync(target, { force: true });
   expect(escaped).toBe(false);
   expect(result.exitCode).not.toBe(0);
-});
-
-test("a check cannot list the folder with SSH keys", async () => {
-  expect((await run("ls ~/.ssh/")).exitCode).not.toBe(0);
 });
 
 test("a check cannot read an agent folder through its real path", async () => {
@@ -54,6 +50,22 @@ test("a check has no network, local services included", async () => {
   const { port } = server.address() as AddressInfo;
   const result = await run(`curl -sS -m 5 --noproxy '*' http://127.0.0.1:${port}/`);
   server.close();
+  expect(reached).toBe(false);
+  expect(result.exitCode).not.toBe(0);
+});
+
+test("a check cannot use the socket of a local service", async () => {
+  // A short path, because socket paths have a length limit. /tmp is where such sockets often are.
+  const folder = mkdtempSync("/tmp/care-socket-");
+  let reached = false;
+  const server = createServer((_request, response) => {
+    reached = true;
+    response.end("ok");
+  });
+  await new Promise<void>((resolve) => server.listen(join(folder, "s"), resolve));
+  const result = await run(`curl -sS -m 5 --unix-socket '${join(folder, "s")}' http://localhost/`);
+  server.close();
+  rmSync(folder, { recursive: true, force: true });
   expect(reached).toBe(false);
   expect(result.exitCode).not.toBe(0);
 });

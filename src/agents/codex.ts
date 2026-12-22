@@ -153,8 +153,11 @@ export function buildLimits(request: AgentRequest, servers: readonly McpServer[]
   ];
 }
 
-/** Asks Codex itself whether the limits took effect, so that a changed option stops the run instead of opening it. */
-async function findOpenLimit(
+/**
+ * Asks Codex itself whether the limits took effect, so that a changed option stops the run instead of opening it.
+ * Exported for tests.
+ */
+export async function findOpenLimit(
   request: AgentRequest,
   limits: readonly string[],
   query: (...args: string[]) => Promise<ProcessResult>,

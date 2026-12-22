@@ -26,7 +26,8 @@
     "dist/care.js"
   ],
   "os": [
-    "darwin"
+    "darwin",
+    "linux"
   ],
   "engines": {
     "node": ">=22"

@@ -24,7 +24,7 @@ const CREDENTIALS = [
   ".config/gh",
   ".config/gcloud",
   ".config/op",
-  "Library/Keychains",
+  ...(process.platform === "darwin" ? ["Library/Keychains"] : [".local/share/keyrings"]),
 ];
 const CLAUDE_PRIVATE = [".credentials.json", "settings.json", "projects", "history.jsonl"];
 const CODEX_PRIVATE = ["auth.json", "config.toml", "sessions", "archived_sessions", "history.jsonl"];
