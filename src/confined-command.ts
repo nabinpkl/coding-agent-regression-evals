@@ -96,6 +96,9 @@ function wrapWithSandboxExec({ workspace, scratch }: Confinement) {
   return { command: "/usr/bin/sandbox-exec", args: ["-p", profile] };
 }
 
+/** Most sockets are in these two, also those of services that start during a check. */
+const EMPTIED_FOLDERS = ["/tmp", "/run"];
+
 function wrapWithBubblewrap({ workspace, scratch }: Confinement) {
   const program = findProgram("bwrap");
   if (program === undefined) throw new Error("bwrap was not found");
@@ -113,9 +116,7 @@ function wrapWithBubblewrap({ workspace, scratch }: Confinement) {
       ...["--dev", "/dev"],
       ...["--proc", "/proc"],
       ...cover,
-      // Most sockets are in these two, also those of services that start during a check.
-      ...["--tmpfs", "/tmp"],
-      ...["--tmpfs", "/run"],
+      ...EMPTIED_FOLDERS.flatMap((path) => ["--tmpfs", path]),
       ...["--bind", workspace, workspace],
       ...["--bind", scratch, scratch],
       ...["--chdir", workspace],
@@ -138,5 +139,6 @@ function localServiceSockets(): string[] {
     .split("\n")
     .flatMap((line) => /\s(\/.+)$/.exec(line)?.[1] ?? [])
     .filter(existsSync)
-    .map((path) => realpathSync(path));
+    .map((path) => realpathSync(path))
+    .filter((path) => !EMPTIED_FOLDERS.some((folder) => path.startsWith(`${folder}/`)));
 }
