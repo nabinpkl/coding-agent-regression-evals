@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { buildLimits, findOpenLimit } from "@/agents/codex";
 import { runProcess } from "@/run-process";
-import { createWorkspace } from "@/workspace";
+import { createWorkspace, takeFromAgent } from "@/workspace";
 import { loadExpectations } from "@/expectation";
-import { mkdirSync, realpathSync } from "node:fs";
+import { mkdirSync, realpathSync, statSync } from "node:fs";
 import { temporaryFolder } from "./temporary-folder";
 
 /** Uses the real Codex when it is installed. Needs no login and calls no model. */
@@ -41,6 +41,17 @@ test.skipIf(!installed)(
       const servers = [{ name: "notes", enabled: true, transport: { type: "stdio" } }];
       expect(await findOpenLimit(request, buildLimits(request, servers), query)).toBeUndefined();
       expect(await findOpenLimit(request, [], query)).toContain("could not be switched off: notes");
+
+      // A process that outlives the agent must not change the workspace while it is checked.
+      const leftover = "echo x > a; (for i in $(seq 60); do echo x >> a; sleep 0.05; done) >/dev/null 2>&1 &";
+      await query("sandbox", ...buildLimits(request, servers), "--", "/bin/sh", "-c", leftover);
+      const finished = takeFromAgent(workspace);
+      if (!finished) throw new Error("The workspace was not taken.");
+      const size = () => statSync(join(finished.folder, "a")).size;
+      await Bun.sleep(100);
+      const before = size();
+      await Bun.sleep(400);
+      expect(size()).toBe(before);
     } finally {
       workspace.dispose();
     }

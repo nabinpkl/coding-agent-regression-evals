@@ -1,10 +1,9 @@
-import { cpSync } from "node:fs";
 import { describeCheck, type Check, type Expectation, type ToolKind } from "@/expectation";
 import { runConfinedCommand } from "@/confined-command";
 import { matchesGlob } from "@/glob-match";
 import { changedFiles } from "@/workspace-changes";
 import { listFiles } from "@/workspace-files";
-import type { Workspace } from "@/workspace";
+import { copyIntoWorkspace, type Workspace } from "@/workspace";
 
 /** Every check that needs no judge. */
 export type OrdinaryCheck = Exclude<Check, { kind: "judge" }>;
@@ -35,8 +34,7 @@ export async function findFailedChecks(
   for (const check of checks)
     if (check.kind !== "run") details.set(check, inspect(check, expectation, workspace, outcome));
 
-  if (expectation.hiddenChecksFolder)
-    cpSync(expectation.hiddenChecksFolder, workspace.folder, { recursive: true, force: true });
+  if (expectation.hiddenChecksFolder) copyIntoWorkspace(expectation.hiddenChecksFolder, workspace.folder);
   for (const check of checks) if (check.kind === "run") details.set(check, await runCheck(check.command, workspace));
 
   return checks.flatMap((check) => {

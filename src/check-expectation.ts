@@ -8,7 +8,7 @@ import { DELIVERY_LIMIT_BYTES, type Judge } from "@/judge";
 import { JudgeSession, type JudgedDelivery } from "@/judge-session";
 import { comparableRecords, type CheckRecord, type RunRecord } from "@/history";
 import { compareFingerprints, decideSuspect, decideVerdict, type Fingerprint } from "@/verdict";
-import { createWorkspace, type Workspace } from "@/workspace";
+import { createWorkspace, takeFromAgent, type Workspace } from "@/workspace";
 import { describeChanges } from "@/workspace-changes";
 
 const RUNS_AFTER_FAILURE = 3;
@@ -139,7 +139,9 @@ async function attemptOnce(
       const detail = `The agent did not finish within ${expectation.timeoutSeconds} seconds.`;
       failedChecks = [{ check: "timeout", detail }];
     } else {
-      const evaluated = await evaluate(expectation, workspace, result, session);
+      const finished = takeFromAgent(workspace);
+      if (!finished) return { ran: false, reason: "The agent replaced its workspace folder.", spend: result.spend };
+      const evaluated = await evaluate(expectation, finished, result, session);
       if ("problem" in evaluated) return { ran: false, reason: evaluated.problem, spend: result.spend };
       failedChecks = evaluated.failedChecks;
     }
