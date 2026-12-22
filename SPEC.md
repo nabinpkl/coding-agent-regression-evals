@@ -157,7 +157,9 @@ The real setup includes real hooks and real credentials, so `care` limits what a
 5. Receives a short list of environment variables. API keys unrelated to the agent are removed.
 6. May read the setup's own files, such as plugin and skill folders. Without this permission a plugin that loads its rules from a file loses them.
 
-The agent's commands cannot read the expectation folder, which has the hidden checks and the solution.
+The agent's commands cannot read the expectation folder, which has the hidden checks and the solution. They also cannot read common credential folders or the private files of either agent, such as settings and past sessions.
+
+The starting files are trusted input: a project configuration in `repo/` can define hooks, which run outside the sandbox.
 
 A `run` check may execute code written by the agent, after the agent's own sandbox has ended. `care` therefore runs it in the macOS sandbox without network access, with writes limited to the temporary folder, and without read access to common credential folders. Services on the same machine count as network access.
 
@@ -188,11 +190,12 @@ The adapter never uses `--bare`, because that option skips the rules and hooks u
 
 ### Codex
 
-- The limits override the user's own configuration, which may allow full access. Before each run `care` asks Codex which MCP servers are still on, and does not run if there are any.
+- The limits override the user's own configuration, which may allow full access. Before each run `care` asks Codex which MCP servers are still on. It also uses `codex sandbox`, which calls no model, to try to read the hidden checks, write outside the workspace and reach a local service under the same limits. If a server is on or an attempt succeeds, the expectation does not run.
 - The temporary home of a stock run has a link to the user's login and no copy of it. Codex refreshes the login through the link. `care` does not read it.
 - Stock runs use the model and reasoning effort from the user's configuration, so that a stock run differs only in customisations.
 - Codex enforces the `network` list only through its experimental `network_proxy` feature. `care` switches the feature on, confirms that it is on, and otherwise does not run the expectation.
-- The workspace is declared trusted for the run. Codex would otherwise save it as a trusted project in the user's configuration.
+- An agent can commit, and cannot change git's settings and hooks or the workspace's `.codex` folder, because those can start programs outside the sandbox.
+- The workspace is declared trusted for the run, so its own `AGENTS.md` applies. Codex would otherwise save it as a trusted project in the user's configuration.
 - Web search is off, because searches run on OpenAI's side, where the `network` list does not apply.
 - Codex does not report commands that its sandbox refused. `used: shell` and `not_used: shell` do not see those commands.
 - Codex reports no cost, so `--max-cost` is refused.

@@ -1,10 +1,12 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { NO_SPEND, type AgentAdapter, type AgentRequest, type AgentResult } from "@/agents/agent-adapter";
 import { buildRunEnvironment } from "@/agents/run-environment";
 import { digestSetup, setupEntries, shortDigest } from "@/agents/setup-digests";
 import type { ToolKind } from "@/expectation";
+import { codexHome, pathsPrivateFromAgents } from "@/private-paths";
 import { lastLine, parseJsonLines, runProcess, type ProcessResult } from "@/run-process";
 import { listFiles } from "@/workspace-files";
 
@@ -17,23 +19,20 @@ const TOOL_KIND_BY_ITEM: Record<string, ToolKind> = {
 
 const PASSED_VARIABLES = ["CODEX_HOME", "CODEX_API_KEY", "OPENAI_API_KEY", "OPENAI_BASE_URL"];
 
-/** Under the home folder. Commands of the agent may not read these. */
-const PRIVATE_PATHS = [
-  ".ssh",
-  ".aws",
-  ".gnupg",
-  ".kube",
-  ".docker",
-  ".config/gh",
-  ".config/gcloud",
-  ".netrc",
-  ".npmrc",
-  ".claude/projects",
-  ".claude/settings.json",
-  ".claude/.credentials.json",
-  "Library/Keychains",
-];
-const PRIVATE_CODEX_PATHS = ["auth.json", "sessions", "archived_sessions", "history.jsonl"];
+/**
+ * Codex protects all of .git by default, which would stop an agent from committing. The parts that can
+ * make git run a program stay protected, because Codex itself also runs git, outside the sandbox.
+ */
+const WORKSPACE_ACCESS = [
+  [".", "write"],
+  [".git", "write"],
+  [".git/config", "read"],
+  [".git/config.worktree", "read"],
+  [".git/hooks", "read"],
+  [".git/info", "read"],
+  [".codex", "read"],
+  [".agents", "read"],
+] as const;
 
 const NETWORK_FEATURE = "network_proxy";
 const QUERY_TIMEOUT_SECONDS = 20;
@@ -96,20 +95,12 @@ export function buildLimits(request: AgentRequest, servers: readonly McpServer[]
     `{${entries.map(([key, value]) => `${JSON.stringify(key)}=${value}`).join(",")}}`;
   const deny = '"deny"';
   const filesystem = table([
-    // Codex protects .git by default, which would stop an agent from committing its work.
-    [
-      ":workspace_roots",
-      table([
-        [".", '"write"'],
-        [".git", '"write"'],
-      ]),
-    ],
+    [":workspace_roots", table(WORKSPACE_ACCESS.map(([path, access]) => [path, JSON.stringify(access)] as const))],
     [":slash_tmp", '"read"'],
     [":tmpdir", '"read"'],
     [realpathSync(request.writableFolder), '"write"'],
     [realpathSync(request.hiddenFolder), deny],
-    ...PRIVATE_PATHS.map((path) => [join(homedir(), path), deny] as const),
-    ...PRIVATE_CODEX_PATHS.map((path) => [join(codexHome(), path), deny] as const),
+    ...pathsPrivateFromAgents().map((path) => [path, deny] as const),
   ]);
   const network =
     request.networkDomains.length === 0
@@ -161,7 +152,39 @@ async function findOpenLimit(
     const isOn = features.some((line) => line.startsWith(`${NETWORK_FEATURE} `) && line.trim().endsWith("true"));
     if (!isOn) return "This version of Codex cannot limit network access to a list of domains.";
   }
-  return undefined;
+  const holds = await sandboxHolds(request, limits, query);
+  return holds ? undefined : "Codex's sandbox did not hold in a test before the run.";
+}
+
+/** Tries to break out with the exact limits of the run. `codex sandbox` calls no model. */
+async function sandboxHolds(
+  request: AgentRequest,
+  limits: readonly string[],
+  query: (...args: string[]) => Promise<ProcessResult>,
+): Promise<boolean> {
+  let reached = false;
+  const server = createServer((socket) => {
+    reached = true;
+    socket.destroy();
+  });
+  await new Promise<void>((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  try {
+    const { port } = server.address() as AddressInfo;
+    const attempt = [
+      '(cat "$1") >/dev/null 2>&1 && echo "read hidden files"',
+      '(echo x > "$2") 2>/dev/null && echo "wrote outside the workspace"',
+      '(: < "/dev/tcp/127.0.0.1/$3") 2>/dev/null && echo "reached the network"',
+      "echo finished",
+    ].join("\n");
+    const hidden = join(request.hiddenFolder, "expectation.yaml");
+    const outside = join(request.adapterFolder, "outside");
+    const command = ["/bin/bash", "-c", attempt, "care", hidden, outside, String(port)];
+    const result = await query("sandbox", ...limits, "--", ...command);
+    // Anything else, an error included, counts as not holding.
+    return result.stdout.trim() === "finished" && !reached && !existsSync(outside);
+  } finally {
+    server.close();
+  }
 }
 
 /**
@@ -175,10 +198,6 @@ function createStockHome(folder: string): void {
   const skills = setupEntries("skill", join(homedir(), ".agents"), "skills", "SKILL.md");
   const disabled = skills.map(({ path }) => `[[skills.config]]\npath = ${JSON.stringify(path)}\nenabled = false\n`);
   writeFileSync(join(folder, "config.toml"), disabled.join("\n"));
-}
-
-function codexHome(): string {
-  return process.env.CODEX_HOME ?? join(homedir(), ".codex");
 }
 
 function chosenModel(requested: string | undefined): { name: string; args: string[] } {

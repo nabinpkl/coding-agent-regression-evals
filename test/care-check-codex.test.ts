@@ -80,6 +80,13 @@ test("nothing runs while an MCP server stays on", () => {
   expect(() => recorded("real.args")).toThrow();
 });
 
+test("nothing runs when the sandbox lets a test command out", () => {
+  planAgent("solve", "solve");
+  writeFileSync(join(agentFolder, "leaky"), "");
+  expect(care()).toMatchObject({ status: 2, output: expect.stringContaining("sandbox did not hold") });
+  expect(() => recorded("real.args")).toThrow();
+});
+
 test("a list of domains is refused when Codex cannot enforce it", () => {
   planAgent("solve", "solve");
   writeFileSync(

@@ -1,9 +1,9 @@
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { AgentAdapter, AgentRequest, AgentResult } from "@/agents/agent-adapter";
 import { buildRunEnvironment } from "@/agents/run-environment";
 import { digestSetup, setupEntries } from "@/agents/setup-digests";
 import type { ToolKind } from "@/expectation";
+import { claudeHome, pathsPrivateFromAgents } from "@/private-paths";
 import { lastLine, parseJsonLines, runProcess, type ProcessResult } from "@/run-process";
 
 const TOOL_KIND_BY_NAME: Record<string, ToolKind> = {
@@ -49,7 +49,7 @@ export const claudeCode: AgentAdapter = {
     });
     return readClaudeOutput(result);
   },
-  readSetupDigests: () => readSetupDigests(configFolder()),
+  readSetupDigests: () => readSetupDigests(claudeHome()),
 };
 
 function buildArguments(request: AgentRequest): string[] {
@@ -60,11 +60,14 @@ function buildArguments(request: AgentRequest): string[] {
       allowUnsandboxedCommands: false,
       failIfUnavailable: true,
       network: { allowedDomains: request.networkDomains },
-      filesystem: { allowWrite: [request.writableFolder], denyRead: [request.hiddenFolder] },
+      filesystem: {
+        allowWrite: [request.writableFolder],
+        denyRead: [request.hiddenFolder, ...pathsPrivateFromAgents()],
+      },
     },
   };
   // `/` before an absolute path makes it absolute in a permission rule.
-  const readRules = READABLE_SETUP.map((path) => `Read(/${join(configFolder(), path)})`);
+  const readRules = READABLE_SETUP.map((path) => `Read(/${join(claudeHome(), path)})`);
   return [
     "--print",
     "--output-format=stream-json",
@@ -134,10 +137,6 @@ export function readClaudeOutput(process: ProcessResult): AgentResult {
       (start?.plugins ?? []).map((plugin) => [plugin.source ?? plugin.name, plugin.version ?? "unknown"]),
     ),
   };
-}
-
-function configFolder(): string {
-  return process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
 }
 
 /** Exported for tests. */

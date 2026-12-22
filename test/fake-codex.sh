@@ -10,6 +10,10 @@ case "$all" in
     [[ "$all" == *"mcp_servers="* ]] && [ ! -f "$here/stubborn" ] && enabled=false
     echo "[{\"name\":\"notes\",\"enabled\":$enabled,\"transport\":{\"type\":\"stdio\"}},{\"name\":\"docs\",\"enabled\":$enabled,\"transport\":{\"type\":\"streamable_http\"}}]"
     exit ;;
+  sandbox*)
+    # With a "leaky" file, the attempt to break out runs without any limits.
+    if [ -f "$here/leaky" ]; then while [ "$1" != -- ]; do shift; done; shift; "$@"; else echo finished; fi
+    exit ;;
   *"features list") cat "$here/features" 2>/dev/null; exit ;;
 esac
 mode=real; [ "$CODEX_HOME" = "$(cat "$here/real-home")" ] || mode=stock

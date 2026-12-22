@@ -15,8 +15,10 @@ These results were observed with Codex CLI 0.164.0 on macOS 27.2.1. A scripted s
 
 ## Decision
 
-Stock runs use a temporary `CODEX_HOME` with a link to the login. Every limit is passed on the command line, where it wins over the user's configuration. Before a run, `care` asks Codex whether MCP servers are off and, when an expectation lists domains, whether `network_proxy` is on. If not, the result is `not run`.
+Stock runs use a temporary `CODEX_HOME` with a link to the login. Every limit is passed on the command line, where it wins over the user's configuration. Before a run, `care` asks Codex whether MCP servers are off and, when an expectation lists domains, whether `network_proxy` is on. It then tries to break out through `codex sandbox` with the same limits. If any of this fails, the result is `not run`.
+
+The workspace stays trusted. In an untrusted workspace Codex also ignores the repository's own `AGENTS.md`, which people want to test.
 
 ## Consequences
 
-A renamed or removed Codex option stops runs with a clear reason. Each run makes three short extra calls to Codex, which use no tokens. A login kept in the system keychain is not visible to a stock run, so the suspect then comes from the recorded changes alone.
+A renamed or removed Codex option stops runs with a clear reason. Each run makes a few short extra calls to Codex, which use no tokens. A login kept in the system keychain is not visible to a stock run, so the suspect then comes from the recorded changes alone.
