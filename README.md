@@ -34,7 +34,7 @@ When a job breaks, `care` repeats it to rule out bad luck, then tries the same j
 ## Requirements
 
 - macOS
-- [Claude Code](https://code.claude.com/docs), logged in
+- [Claude Code](https://code.claude.com/docs) or [Codex](https://developers.openai.com/codex/cli), logged in
 - Node.js 22 or later
 
 Docker is not needed. Every run is a real model call on your own account. The first check of an expectation costs about three runs, and later checks cost one.
@@ -48,6 +48,7 @@ bun install
 bun run build
 node dist/care.js validate --dir examples
 node dist/care.js check date-bug --dir examples
+node dist/care.js check date-bug --dir examples --agent codex
 ```
 
 ## Write your own

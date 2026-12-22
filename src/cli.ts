@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import type { AgentAdapter } from "@/agents/agent-adapter";
 import { claudeCode } from "@/agents/claude-code";
+import { codex } from "@/agents/codex";
 import { checkExpectation } from "@/check-expectation";
 import { ExpectationError, loadExpectations } from "@/expectation";
 import { appendHistory, readHistory } from "@/history";
@@ -17,13 +19,16 @@ const USAGE = `care: does your coding agent still do the jobs you rely on?
 
 Options
   --dir <folder>         Folder of expectations (default: ./expectations)
+  --agent <agent>        claude or codex (default: claude)
   --model <model>        Model for the agent (default: the one your setup uses)
   --runs <n>             Always run this many times (default: 1, or 3 after a failure)
-  --max-cost <usd>       Start no further expectation once this much is spent
+  --max-cost <usd>       Start no further expectation once this much is spent (claude only)
 
 Exit codes: 0 nothing broken, 1 something is broken, 2 something could not run.`;
 
 class UsageError extends Error {}
+
+const AGENTS: readonly AgentAdapter[] = [claudeCode, codex];
 
 async function main(): Promise<number> {
   const { values, positionals } = readArguments();
@@ -40,6 +45,7 @@ async function main(): Promise<number> {
       return validate(root, name);
     case "check":
       return check(root, name, {
+        agent: readAgent(values.agent),
         model: values.model,
         runs: readPositive("--runs", values.runs, true),
         maxCost: readPositive("--max-cost", values["max-cost"], false),
@@ -66,6 +72,7 @@ function readArguments() {
       allowPositionals: true,
       options: {
         dir: { type: "string" },
+        agent: { type: "string" },
         model: { type: "string" },
         runs: { type: "string" },
         "max-cost": { type: "string" },
@@ -75,6 +82,13 @@ function readArguments() {
   } catch (cause) {
     throw new UsageError((cause as Error).message, { cause });
   }
+}
+
+function readAgent(name = "claude"): AgentAdapter {
+  const agent = AGENTS.find((known) => known.name === name);
+  if (!agent)
+    throw new UsageError(`Unknown agent "${name}". Use one of: ${AGENTS.map((known) => known.name).join(", ")}.`);
+  return agent;
 }
 
 function readPositive(option: string, text: string | undefined, whole: boolean): number | undefined {
@@ -97,6 +111,7 @@ async function validate(root: string, name: string | undefined): Promise<number>
 }
 
 interface CheckArguments {
+  agent: AgentAdapter;
   model: string | undefined;
   runs: number | undefined;
   maxCost: number | undefined;
@@ -105,8 +120,11 @@ interface CheckArguments {
 async function check(
   root: string,
   name: string | undefined,
-  { model, runs, maxCost }: CheckArguments,
+  { agent, model, runs, maxCost }: CheckArguments,
 ): Promise<number> {
+  if (maxCost !== undefined && !agent.reportsCost) {
+    throw new UsageError(`--max-cost does not work with ${agent.name}, which reports tokens and no cost.`);
+  }
   const history = readHistory(root);
   let spent = 0;
   let broken = false;
@@ -123,10 +141,10 @@ async function check(
       incomplete = true;
       continue;
     }
-    const record = await checkExpectation(expectation, { agent: claudeCode, model, runs, history });
+    const record = await checkExpectation(expectation, { agent, model, runs, history });
     appendHistory(root, record);
     console.log([formatVerdictLine(record), ...formatDetails(record)].join("\n"));
-    spent += record.costUsd;
+    spent += record.spend.usd;
     if (record.verdict === "broken") broken = true;
     if (record.verdict === "not run") incomplete = true;
   }

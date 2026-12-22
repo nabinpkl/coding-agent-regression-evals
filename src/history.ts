@@ -1,3 +1,4 @@
+import type { Spend } from "@/agents/agent-adapter";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { FailedCheck } from "@/evaluate-checks";
@@ -9,7 +10,7 @@ export interface RunRecord {
   failedChecks: FailedCheck[];
   blockedCommands: string[];
   replyExcerpt: string;
-  costUsd: number;
+  spend: Spend;
   seconds: number;
 }
 
@@ -28,7 +29,7 @@ export interface CheckRecord {
   stockPassed?: boolean;
   suspect?: Suspect;
   changes?: Change[];
-  costUsd: number;
+  spend: Spend;
 }
 
 const HISTORY_FILE = "history.jsonl";

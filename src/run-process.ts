@@ -17,6 +17,21 @@ export interface ProcessRequest {
   timeoutSeconds: number;
 }
 
+/** Reads JSON lines and skips anything else. A timeout can cut the last line short. */
+export function parseJsonLines<T>(text: string): T[] {
+  return text.split("\n").flatMap((line) => {
+    try {
+      return line.startsWith("{") ? [JSON.parse(line) as T] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+export function lastLine(text: string): string | undefined {
+  return text.trim().split("\n").at(-1) || undefined;
+}
+
 const KILL_GRACE_MS = 3000;
 
 /** Runs a program in its own process group, so a timeout also ends everything it started. */

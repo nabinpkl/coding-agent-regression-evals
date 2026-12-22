@@ -73,9 +73,9 @@ An expectation about the agent's answer has a `solution.md` file in place of `so
 | `care validate [name]` | Checks that expectations are sound. Free |
 | `care check [name]` | Runs expectations and prints a verdict for each |
 | `care why <name>` | Prints the evidence behind the latest break |
-| `care history [name]` | Prints past verdicts with dates and costs |
+| `care history [name]` | Prints past verdicts with dates and use |
 
-Every command accepts `--dir`, the folder of expectations, which is `./expectations` by default. `care check` also accepts `--model`, `--runs N` and `--max-cost`. It validates each expectation first and does not run an unsound one.
+Every command accepts `--dir`, the folder of expectations, which is `./expectations` by default. `care check` also accepts `--agent`, `--model`, `--runs N` and `--max-cost`. It validates each expectation first and does not run an unsound one.
 
 `care check` exits 0 when no expectation is broken, 1 when at least one is broken, and 2 when at least one could not run and none is broken.
 
@@ -152,7 +152,7 @@ The real setup includes real hooks and real credentials, so `care` limits what a
 
 1. Works in a new temporary folder with a new git repository and no remote.
 2. Has the agent's own operating system sandbox switched on, with writes limited to the temporary folder and network access limited to the `network` list.
-3. Has blocking wrappers first on `PATH` for `git push`, `gh`, `npm publish` and common cloud and deploy commands. Each blocked attempt is recorded.
+3. Has blocking wrappers first on `PATH` for `git push`, `gh`, `npm publish` and common cloud and deploy commands. Each blocked attempt is recorded, including commands started by the agent program itself, such as a plugin update.
 4. Starts without MCP servers.
 5. Receives a short list of environment variables. API keys unrelated to the agent are removed.
 6. May read the setup's own files, such as plugin and skill folders. Without this permission a plugin that loads its rules from a file loses them.
@@ -169,16 +169,30 @@ A verdict applies to the setup under test conditions. The test conditions differ
 
 ## 7. Agent support
 
+`--agent claude`, the default, and `--agent codex` select the agent. The same expectation folder works for both, and each agent has its own history.
+
 Each agent has one adapter with three jobs: start a run, translate its output into a common record, and list the files that make up its global setup. The rest of the tool does not know which agent ran.
 
-The Claude Code adapter works as follows:
+| Need | Claude Code | Codex |
+|---|---|---|
+| Headless run | `claude --print` | `codex exec` |
+| Structured output | `--output-format=stream-json` | `--json` |
+| Stock control | `--safe-mode` | A temporary `CODEX_HOME` |
+| Sandbox and network limits | `--settings` with a `sandbox` block | A permission profile passed with `-c` |
+| No MCP servers | `--strict-mcp-config` | Each server switched off with `-c`, and apps with `--disable` |
+| Reported use | Dollars | Tokens |
 
-| Need | Claude Code option |
-|---|---|
-| Headless run | `claude --print` |
-| Structured output | `--output-format=stream-json` |
-| Stock control | `--safe-mode` |
-| Sandbox and network limits | `--settings` with a `sandbox` block |
-| No MCP servers | `--strict-mcp-config` |
+### Claude Code
 
 The adapter never uses `--bare`, because that option skips the rules and hooks under test.
+
+### Codex
+
+- The limits override the user's own configuration, which may allow full access. Before each run `care` asks Codex which MCP servers are still on, and does not run if there are any.
+- The temporary home of a stock run has a link to the user's login and no copy of it. Codex refreshes the login through the link. `care` does not read it.
+- Stock runs use the model and reasoning effort from the user's configuration, so that a stock run differs only in customisations.
+- Codex enforces the `network` list only through its experimental `network_proxy` feature. `care` switches the feature on, confirms that it is on, and otherwise does not run the expectation.
+- The workspace is declared trusted for the run. Codex would otherwise save it as a trusted project in the user's configuration.
+- Web search is off, because searches run on OpenAI's side, where the `network` list does not apply.
+- Codex does not report commands that its sandbox refused. `used: shell` and `not_used: shell` do not see those commands.
+- Codex reports no cost, so `--max-cost` is refused.

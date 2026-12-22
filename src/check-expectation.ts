@@ -1,4 +1,6 @@
-import type { AgentAdapter, SetupMode } from "@/agents/agent-adapter";
+import { addSpend, NO_SPEND, type AgentAdapter, type SetupMode, type Spend } from "@/agents/agent-adapter";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { createCommandBlocker } from "@/blocked-commands";
 import { findFailedChecks } from "@/evaluate-checks";
 import type { Expectation } from "@/expectation";
@@ -20,7 +22,7 @@ export interface CheckOptions {
 
 type Attempt =
   | { ran: true; record: RunRecord; fingerprint: Fingerprint }
-  | { ran: false; reason: string; costUsd: number };
+  | { ran: false; reason: string; spend: Spend };
 
 export async function checkExpectation(expectation: Expectation, options: CheckOptions): Promise<CheckRecord> {
   const setupDigests = options.agent.readSetupDigests();
@@ -33,8 +35,8 @@ export async function checkExpectation(expectation: Expectation, options: CheckO
   };
   const runs: RunRecord[] = [];
   let fingerprint: Fingerprint = setupDigests;
-  let stockCostUsd = 0;
-  const totalCost = () => runs.reduce((sum, run) => sum + run.costUsd, stockCostUsd);
+  let stockSpend = NO_SPEND;
+  const totalSpend = () => runs.reduce((sum, run) => addSpend(sum, run.spend), stockSpend);
 
   for (let target = options.runs ?? 1; runs.length < target;) {
     const attempt = await attemptOnce(expectation, options, "real");
@@ -45,7 +47,7 @@ export async function checkExpectation(expectation: Expectation, options: CheckO
         notRunReason: attempt.reason,
         runs,
         fingerprint,
-        costUsd: totalCost() + attempt.costUsd,
+        spend: addSpend(totalSpend(), attempt.spend),
       };
     }
     runs.push(attempt.record);
@@ -61,10 +63,10 @@ export async function checkExpectation(expectation: Expectation, options: CheckO
   if (verdict === "broken" || stockBefore === undefined) {
     const stock = await measureStock(expectation, options);
     stockPassed = stock.passed;
-    stockCostUsd = stock.costUsd;
+    stockSpend = stock.spend;
   }
 
-  const record: CheckRecord = { ...base, verdict, runs, fingerprint, costUsd: totalCost() };
+  const record: CheckRecord = { ...base, verdict, runs, fingerprint, spend: totalSpend() };
   if (stockPassed !== undefined) record.stockPassed = stockPassed;
   if (verdict === "broken") {
     const lastHeld = earlier.findLast((candidate) => candidate.verdict === "holds");
@@ -78,24 +80,26 @@ export async function checkExpectation(expectation: Expectation, options: CheckO
 async function measureStock(
   expectation: Expectation,
   options: CheckOptions,
-): Promise<{ passed: boolean | undefined; costUsd: number }> {
+): Promise<{ passed: boolean | undefined; spend: Spend }> {
   let passed = 0;
   let failed = 0;
-  let costUsd = 0;
+  let spend = NO_SPEND;
   while (passed + failed < STOCK_RUNS && passed < 2 && failed < 2) {
     const attempt = await attemptOnce(expectation, options, "stock");
-    if (!attempt.ran) return { passed: undefined, costUsd: costUsd + attempt.costUsd };
-    costUsd += attempt.record.costUsd;
+    if (!attempt.ran) return { passed: undefined, spend: addSpend(spend, attempt.spend) };
+    spend = addSpend(spend, attempt.record.spend);
     if (attempt.record.passed) passed++;
     else failed++;
   }
-  return { passed: passed > failed, costUsd };
+  return { passed: passed > failed, spend };
 }
 
 async function attemptOnce(expectation: Expectation, options: CheckOptions, mode: SetupMode): Promise<Attempt> {
   const workspace = createWorkspace(expectation);
   try {
     const blocker = createCommandBlocker(workspace.base);
+    const adapterFolder = join(workspace.base, "adapter");
+    mkdirSync(adapterFolder);
     const result = await options.agent.run({
       task: expectation.task,
       mode,
@@ -106,8 +110,9 @@ async function attemptOnce(expectation: Expectation, options: CheckOptions, mode
       blockerFolder: blocker.binFolder,
       hiddenFolder: expectation.folder,
       writableFolder: blocker.logFolder,
+      adapterFolder,
     });
-    if (result.status === "not run") return { ran: false, reason: result.reason, costUsd: result.costUsd };
+    if (result.status === "not run") return { ran: false, reason: result.reason, spend: result.spend };
 
     const timedOut = result.status === "timed out";
     const failedChecks = timedOut
@@ -122,7 +127,7 @@ async function attemptOnce(expectation: Expectation, options: CheckOptions, mode
         failedChecks,
         blockedCommands: blocker.readAttempts(),
         replyExcerpt: result.reply.slice(0, REPLY_EXCERPT_LIMIT),
-        costUsd: result.costUsd,
+        spend: result.spend,
         seconds: result.seconds,
       },
       fingerprint: { agent: result.agentVersion, model: result.model, ...Object.fromEntries(plugins) },

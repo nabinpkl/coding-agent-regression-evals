@@ -22,7 +22,7 @@ describe("readClaudeOutput", () => {
     const result = readClaudeOutput(
       output([{ type: "result", subtype: "success", is_error: true, result: "API Error: 529" }]),
     );
-    expect(result).toEqual({ status: "not run", reason: "API Error: 529", costUsd: 0 });
+    expect(result).toEqual({ status: "not run", reason: "API Error: 529", spend: { usd: 0, tokens: 0 } });
   });
 
   test("a timeout keeps what was seen before it, despite a cut last line", () => {

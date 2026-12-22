@@ -15,7 +15,6 @@ The first release is ready when all of these are true:
 
 ## Next
 
-- **Codex.** Its `--ignore-user-config` option still loads the global `AGENTS.md`, so it is not a stock control. A temporary `CODEX_HOME` would exclude that file and also the login.
 - **Linux.** `run` checks need an equivalent of the macOS sandbox.
 - **Named MCP servers** for expectations that depend on them.
 

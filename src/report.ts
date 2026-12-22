@@ -1,3 +1,4 @@
+import type { Spend } from "@/agents/agent-adapter";
 import type { CheckRecord } from "@/history";
 import type { Change } from "@/verdict";
 
@@ -7,7 +8,11 @@ export function formatVerdictLine(record: CheckRecord): string {
   const passed = record.runs.filter((run) => run.passed).length;
   const verdict = record.verdict === "broken" ? "BROKEN" : record.verdict;
   const score = record.verdict === "not run" ? "-" : `${passed}/${record.runs.length}`;
-  return `${record.expectation.padEnd(24)} ${verdict.padEnd(8)} ${score.padEnd(5)} $${record.costUsd.toFixed(2)}`;
+  return `${record.expectation.padEnd(24)} ${verdict.padEnd(8)} ${score.padEnd(5)} ${formatSpend(record.spend)}`;
+}
+
+function formatSpend({ usd, tokens }: Spend): string {
+  return tokens > 0 ? `${Math.round(tokens / 1000)}k tokens` : `$${usd.toFixed(2)}`;
 }
 
 export function formatDetails(record: CheckRecord): string[] {
